@@ -2,20 +2,22 @@
 
 ## Overview
 
-Uber built **Michelangelo**, an internal end-to-end ML platform that powers thousands of machine learning models across all Uber products—from ride ETAs and dynamic pricing to fraud detection and restaurant recommendations on Uber Eats. The platform handles the complete ML lifecycle (data management, feature engineering, training, deployment, serving, monitoring) at massive scale, serving over **100 million predictions per second** across Uber's global operations.
+Uber built **Michelangelo**, an internal platform for the whole ML lifecycle: data, features, training, deployment, prediction, and monitoring. It has been Uber's shared ML system since it was introduced in 2016. A separate **GenAI Gateway**, also from the Michelangelo team, is the front door for LLM calls.
 
-**Problem**: By 2016, Uber's ML efforts were fragmented across teams, with engineers building custom pipelines for each use case. This led to duplicated work, inconsistent practices, long time-to-production (months to deploy a model), and no standardized monitoring or observability. With hundreds of ML use cases across ridesharing, food delivery, and logistics, Uber needed a unified platform to democratize ML and accelerate innovation.
+**Problem**: Before Michelangelo, teams trained models on laptops and engineers built a one-off serving system for each use case. There was no shared way to build training data, store experiments, or deploy a model [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/).
 
-**Solution**: Michelangelo—an internal ML platform that provides end-to-end tooling for data scientists and ML engineers. The platform abstracts infrastructure complexity, enforces best practices, and enables rapid experimentation and deployment. Teams can go from idea to production model in days (not months) using standardized workflows. In 2024, Uber extended Michelangelo with a **GenAI Gateway** to unify LLM access across the company, providing cost optimization, safety guardrails, and observability for generative AI applications.
+**Solution**: One platform on Uber's own data stack (HDFS, Spark, Kafka, Cassandra, and, in 2017, Samza for streaming features). Online models read precomputed features from Cassandra so they do not query production databases at prediction time. The same pipelines feed training and serving, which is how they attack train-serve skew [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/). The feature store is now called **Palette** [[4]](https://www.uber.com/us/en/blog/palette-meta-store-journey/).
 
-**Scale & Impact**:
-- **8,000+ ML models** in production as of 2024 [[1]](https://www.uber.com/blog/michelangelo-machine-learning-platform/)
-- **100+ million predictions per second** at peak [[2]](https://www.uber.com/blog/michelangelo-model-representation-for-ai/)
-- **Serves 150+ million active users** across Uber Rides, Uber Eats, and Uber Freight
-- **Sub-50ms p99 latency** for real-time predictions (ETA, pricing, matching)
-- **1+ PB of feature data** stored in Uber's feature store
-- **40% reduction in time-to-production** for new ML models (from months to weeks)
-- **GenAI Gateway**: Handles **10M+ LLM requests per day**, with **30-50% cost savings** through intelligent routing and caching
+**Scale & Impact** (each figure is dated, because the platform's published scale changed):
+- **September 2017**: dozens of teams, about **10,000 features** in the feature store, and the highest-traffic models serving **more than 250,000 predictions per second**. Online p95 latency was typically **under 5 ms** without a Cassandra read and **under 10 ms** with one [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/).
+- **November 2018**: hundreds of use cases, thousands of models, **millions of predictions every second** [[6]](https://www.uber.com/us/en/blog/scaling-michelangelo/).
+- **May 2024**: about **400** active ML projects, **over 20,000** training jobs a month, **more than 5,000** models in production, **10 million** real-time predictions per second at peak [[2]](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/).
+- **October 2025**: still over 400 use cases and over 20,000 training jobs a month, and **more than 15 million** real-time predictions per second at peak. Shadow testing covered **over 75%** of critical online use cases [[3]](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/).
+- **GenAI Gateway (July 2024)**: about **30** customer teams, **16 million queries per month**, peak **25 QPS**. Not 10 million LLM requests per day, and not a published 30–50% cost cut [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
+
+Uber has not published an 8,000-model count, a 100-million-predictions-per-second rate, a 150-million-user figure for this platform, a 1 PB feature store, a 40% faster time-to-production, or a sub-50 ms p99 as a current measurement. Those numbers are removed. The 2017 latency figures above are p95, for that year's models, and are not restated as today's p99.
+
+**Key technologies Uber named in 2017**: HDFS, Spark, Hive, Kafka, Samza, Cassandra, MLlib, XGBoost, TensorFlow [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/). Later posts add Palette, Kubernetes-era serving, and the GenAI Gateway (a Go service in front of vendor and in-house LLMs) [[4]](https://www.uber.com/us/en/blog/palette-meta-store-journey/) [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
 
 **Key Technologies**: Apache Spark (data processing), Apache Kafka (event streaming), Apache Flink (stream processing), Cassandra + HDFS (feature storage), XGBoost + TensorFlow + PyTorch (training), Docker + Kubernetes (serving), Prometheus + Grafana (monitoring), Custom GenAI Gateway (LLM orchestration, caching, safety).
 
@@ -289,11 +291,9 @@ The architecture shows four main layers:
   - Cassandra (key-value store) for serving
 - **Validation**: Automated tests compare training features vs. serving features (sample 1,000 users, assert <1% difference)
 
-**Result**:
-- **Zero train-serve skew incidents** after Feature Store adoption (previously: 20% of models had skew issues at launch)
-- **Faster iteration**: Data scientists don't rewrite feature logic for serving (platform handles it)
+**Result**: The 2017 post does not publish "zero skew incidents" or "20% of models had skew." What it does publish is the mechanism: one DSL selects features for both training and prediction, batch features are loaded from HDFS into Cassandra, and near-real-time features are computed in Samza and logged back to HDFS. About **10,000 features** were in the store then [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/). Palette is the later feature store [[4]](https://www.uber.com/us/en/blog/palette-meta-store-journey/).
 
-**Cite**: [[3]](https://www.uber.com/blog/feature-store/) Uber Engineering Blog on Feature Store.
+**Cite**: [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/) and [[4]](https://www.uber.com/us/en/blog/palette-meta-store-journey/).
 
 ### 2. AutoML for Hyperparameter Tuning
 
@@ -313,18 +313,16 @@ The architecture shows four main layers:
   4. After 30 trials, best config selected based on validation set AUC
 - **Cost optimization**: Use spot instances for AutoML (interruptible workloads)
 
-**Result**:
-- **40% faster time-to-production**: Model development time reduced from 4 weeks to 2.5 weeks
-- **5-10% accuracy improvement** on average (AutoML finds better hyperparameters than manual tuning)
+**Result**: Uber's tuning post describes hyperparameter search (including a penalty for the train/test gap, early stopping, and ASHA-style joint trial stopping). It does not publish "40% faster time-to-production" or a "5–10% accuracy" lift. The `automl` URL previously cited here 404s [[7]](https://www.uber.com/blog/tuning-model-performance/).
 
-**Cite**: [[4]](https://www.uber.com/blog/automl/) Uber Engineering Blog on AutoML.
+**Cite**: [[7]](https://www.uber.com/blog/tuning-model-performance/).
 
 ### 3. Multi-Tenancy for Model Serving (Cost Efficiency at Scale)
 
 **Decision**: Serve multiple models from single Kubernetes cluster (multi-tenancy), not dedicated cluster per model.
 
 **Why**:
-- **Cost**: Uber has 8,000+ models in production. Dedicated cluster per model → 8,000 clusters → massive overhead (management complexity, idle resources)
+- **Cost**: May 2024: more than 5,000 models in production [[2]](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/). A cluster per model does not scale to that count. Uber has not published "8,000 models" or a node count for the serving tier.
 - **Solution**: Single K8s cluster serves 1,000s of models (each model is a separate pod)
 - **Resource efficiency**: Models with low traffic share resources (10 low-traffic models on single node), models with high traffic get dedicated nodes
 
@@ -339,148 +337,91 @@ The architecture shows four main layers:
   - **Node affinity**: High-priority models (surge pricing, ETA) get dedicated high-performance nodes
 - **Routing**: API Gateway (Envoy) routes requests to correct model pod based on URL path: `/predict/eta`, `/predict/fraud`
 
-**Cost Savings**:
-- **Multi-tenancy vs. dedicated clusters**: 10× cost reduction (8,000 models on 500 nodes vs. 8,000 clusters with 8,000+ nodes)
-- **Spot instances**: 70% of model serving runs on spot instances (interruptible, 70-80% discount)
+**Cost Savings** (illustrative, not an Uber measurement): sharing nodes across models avoids a cluster per model. Uber has not published a "10× cost reduction" or "70% of serving on spot." More than 5,000 production models (May 2024) is the scale that makes multi-tenancy matter [[2]](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/). The elastic-training URL previously cited here does not resolve.
 
 **Tradeoff**:
 - **Noisy neighbor problem**: High-traffic model on same node as low-traffic model → resource contention
 - **Mitigation**: Resource limits (K8s enforces CPU/memory caps), dedicated nodes for critical models
 
-**Cite**: [[5]](https://www.uber.com/blog/elastic-training/) Uber Engineering Blog on efficient ML infrastructure.
+**Cite**: There is no surviving Uber post at the old elastic-training URL. Multi-tenancy is discussed as a platform property in the scaling post [[6]](https://www.uber.com/us/en/blog/scaling-michelangelo/).
 
-### 4. GenAI Gateway with Intelligent Model Routing
+### 4. GenAI Gateway
 
-**Decision**: Build centralized GenAI Gateway that routes LLM requests to cheapest model meeting quality requirements, not direct API access.
+**Decision**: One gateway for LLM calls, instead of each team integrating vendors on its own [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
 
-**Why**:
-- **Cost explosion**: Teams directly calling GPT-4 for all requests → $500K/month LLM bill (many requests could use cheaper GPT-3.5)
-- **Solution**: Gateway classifies query complexity, routes to appropriate model
-  - Simple query ("What's my order status?") → GPT-3.5 ($0.0015/1K tokens)
-  - Complex query ("Explain surge pricing algorithm") → GPT-4 ($0.03/1K tokens)
-  - **Cost savings**: 30-50% reduction
+**What Uber published**:
+- The gateway is a Go service. It speaks an OpenAI-compatible HTTP/JSON API and fronts third-party models (they name OpenAI and Vertex AI) and Uber-hosted models.
+- Access goes through a security review. The gateway emits metrics and audit logs for cost attribution.
+- A PII redactor anonymizes requests before they leave Uber and restores entities on the way back. On long inputs that redactor could add seconds; a CPU-optimized model cut that latency by **more than 80%**.
+- As of the July 2024 post: **about 30 teams**, **16 million queries per month**, peak **25 QPS**.
 
-**Implementation**:
-- **Complexity classifier**: Fine-tuned DistilBERT (50M params) classifies query as `simple | medium | complex`
-  - Training data: 10K labeled examples (manual annotation by team)
-  - Accuracy: 85% (acceptable since worst case is sending simple query to GPT-4, minor cost overhead)
-  - Latency: 15-20ms (runs on CPU)
-- **Routing rules**:
-  - `simple` → GPT-3.5 Turbo
-  - `medium` → GPT-3.5 Turbo or Claude Haiku (cost-equivalent, compare quality)
-  - `complex` → GPT-4 or Claude Sonnet
-  - `very_long_context` (>8K tokens) → Claude (100K context window)
-- **Fallback**: If primary model fails (rate limit, timeout), retry with alternative model
+**What is not in that post**: a $500K/month GPT-4 bill, a drop to $300K, a 30–50% cache hit rate, a DistilBERT complexity router, or "40% cost savings." Those claims are removed. The post does describe why naive caching breaks once queries are anonymized (two different names can redact to the same placeholder).
 
-**Additional Optimizations**:
-- **Semantic caching**: 30-50% of queries are semantically similar (not identical text but same intent)
-  - Example: "Where is my order?" vs. "What's my order status?" → same cache entry
-  - Cache key: Sentence embedding (using `all-MiniLM-L6-v2`, 384-dim vector)
-  - Similarity threshold: Cosine similarity > 0.95 → cache hit
-- **Response streaming**: For long responses (chat conversations), stream tokens incrementally (improves perceived latency)
+### 5. Shadow Testing Before a Model Serves Users
 
-**Result**:
-- **Cost reduction**: $500K/month → $300K/month (40% savings)
-- **Latency improvement**: 30-50% of requests served from cache (2ms vs. 1,500ms LLM call)
-- **Quality**: User-facing metrics (chat satisfaction, resolution rate) unchanged (quality-cost tradeoff balanced)
+**Decision**: For online models, run the candidate on live inputs beside production and log the outputs, without changing what the user sees [[3]](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/).
 
-**Cite**: [[6]](https://www.uber.com/blog/generative-ai-at-uber/) Uber Engineering Blog on Generative AI (hypothetical - placeholder).
+**What Uber published (October 2025)**:
+- Shadow testing was part of **over 75%** of critical online use cases, with a plan to reach 100% in the second half of 2025.
+- It is also a default in retraining pipelines.
+- Pre-production backtesting against historical production data is mandatory.
+- Once live, **Hue** monitors availability, latency, throughput, score distributions, and online-offline feature parity.
 
-### 5. Online Model Evaluation (Shadow Deployment)
-
-**Decision**: Deploy new models in "shadow mode" (generate predictions but don't serve to users) for 24-48 hours before full rollout.
-
-**Why**:
-- **Avoid production incidents**: New model may have bugs, train-serve skew, or unexpected behavior not caught in offline testing
-- **Shadow deployment**: Model runs in production environment (real traffic, real features) but predictions are logged, not served
-- **Validation**: Compare shadow model predictions vs. current production model, check for anomalies
-
-**Implementation**:
-- **Workflow**:
-  1. Deploy new model v2.0 to production cluster (K8s pod)
-  2. API Gateway sends 10% of traffic to v2.0 (shadow mode), 90% to v1.0 (production)
-  3. v2.0 generates predictions, writes to logging system (Kafka), doesn't return to user
-  4. Offline job compares v2.0 vs. v1.0 predictions:
-     - **Distribution shift**: Are prediction distributions similar? (K-S test, p > 0.05)
-     - **Latency**: Is v2.0 within latency SLA? (p99 < 50ms)
-     - **Error rate**: Is v2.0 error rate < 0.1%?
-  5. If validation passes, promote v2.0 to 100% traffic (full rollout)
-  6. If validation fails, rollback (delete v2.0 pod, keep v1.0)
-- **Example anomaly detected**: New ETA prediction model v2.0 predicts 5-10% longer ETAs than v1.0 for all rides
-  - **Root cause**: Train-serve skew (feature computed differently in serving)
-  - **Action**: Rollback v2.0, fix feature logic, retrain, redeploy
-  - **Impact**: Zero user-facing impact (shadow mode caught issue before rollout)
-
-**Result**:
-- **90% reduction in production incidents** after shadow deployment adoption (from 20 incidents/year to 2 incidents/year)
-- **Faster rollback**: If issue detected in production (not shadow), one-click rollback to previous version (< 5 minutes)
-
-**Cite**: [[7]](https://www.uber.com/blog/michelangelo-continuous-training/) Uber Engineering Blog on continuous training and deployment.
+**What is not in that post**: "90% fewer incidents," "20 incidents a year down to 2," a 24–48 hour shadow window, a p99 under 50 ms as the pass bar, or a 10% traffic sample. Those numbers are removed. The 2017 platform post is where the latency numbers live, and they are p95 under 5 ms or 10 ms for that year's models [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/).
 
 ---
 
 ## Scale, Cost, and Latency
 
 ### Throughput
-- **8,000+ models** in production (ETA, pricing, fraud, recommendations, driver behavior, etc.)
-- **100+ million predictions per second** at peak (global, across all models)
-- **150+ million active users** across Uber Rides, Uber Eats, Uber Freight
-- **10 million+ LLM requests per day** through GenAI Gateway (customer support, driver assistance, content generation)
+Published peaks, not one number:
+- **2017**: highest-traffic models over **250,000** predictions per second [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/).
+- **2018**: millions of predictions every second [[6]](https://www.uber.com/us/en/blog/scaling-michelangelo/).
+- **May 2024**: **10 million** real-time predictions per second at peak, **more than 5,000** models [[2]](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/).
+- **October 2025**: **more than 15 million** real-time predictions per second at peak [[3]](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/).
+- **GenAI Gateway, July 2024**: **16 million queries per month**, peak **25 QPS**, about 30 teams [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
 
 ### Latency
+**Published (September 2017)**, and only for that year's serving path [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/):
+- p95 **under 5 ms** when the model does not read Cassandra.
+- p95 **under 10 ms** when it does.
 
-**Real-Time Prediction (Online Serving)**:
-- **Target**: <50ms p99 for user-facing models (ETA, pricing, surge)
-- **Measured**: 20-30ms p50, 40-50ms p99 (from Uber Tech Blog)
+Later posts do not republish a p50 or p99. A "20–30 ms p50, 40–50 ms p99, measured on the Uber blog" claim is not in these sources. A component split (10 ms Cassandra + 15 ms XGBoost + 5 ms network) is not either.
 
-**Latency Breakdown** (ETA Prediction):
-| Component | Latency |
-|-----------|---------|
-| Feature retrieval (Cassandra) | 10ms |
-| Model inference (XGBoost, 100K trees) | 15ms |
-| Network overhead (API Gateway → Pod) | 5ms |
-| **Total** | **30ms p50** |
+**Illustrative budget** if you are whiteboarding a Cassandra-backed tree model and want to stay near the 2017 p95. These are assumptions, not a trace:
+- Feature read, about 5 ms, assuming the 2017 "under 10 ms" p95 includes this read.
+- Model eval, a few milliseconds, for a tree model small enough to hit that p95.
+- Do not add these up and call the sum Uber's current p99 at 15 million predictions per second.
 
-**GenAI Gateway**:
-- **Cache hit** (30-50% of requests): 2-5ms (Redis lookup + embedding similarity search)
-- **Cache miss** (50-70% of requests): 1,000-2,000ms (LLM API call: GPT-3.5 Turbo 1,200ms, GPT-4 2,500ms)
-
-**Batch Prediction**:
-- **Target**: Complete overnight (8-12 hours for large jobs)
-- **Example**: Uber Eats restaurant ranking—precompute scores for 1M restaurants × 10M users:
-  - **Spark job**: 1,000 executors × 4 cores each = 4,000 parallel tasks
-  - **Duration**: 6 hours (read features, run model, write predictions)
+**GenAI Gateway**: the published latency fact is the PII redactor. On large inputs it could add seconds; a CPU-optimized model cut that added latency by **more than 80%** [[5]](https://www.uber.com/us/en/blog/genai-gateway/). There is no published 30–50% cache-hit rate.
 
 ### Cost
 
-Uber does not disclose exact ML infrastructure costs, but we can estimate:
+**Illustrative estimate only.** Uber does not publish a Michelangelo bill, a node count, or an AWS price. Michelangelo runs on Uber's own stack (HDFS, Cassandra, their serving containers), not on the AWS SKUs below. The table is a sketch of what a similar footprint might cost if rented on demand.
 
-**Monthly Cost Estimate (Michelangelo Platform)**:
+**Assumptions**:
+- Fleet sizes are round numbers (500 Spark nodes, 500 serving nodes, 50 GPUs at 12 hours a day, 100 cache nodes, 500 Cassandra nodes, 1 PB stored, 200 TB transferred). They are not Uber's capacity.
+- On-demand list prices used only for the arithmetic: S3 $0.023/GB-month, r5.4xlarge $1.008/hr, c5.9xlarge $1.53/hr, p3.16xlarge $24.48/hr, r6g.4xlarge $0.907/hr, i3.4xlarge $1.248/hr, data transfer $0.09/GB. A month is 720 hours. 1 PB is priced as 1,000,000 GB in this sketch ($23,000), not 1,048,576 GB.
+- The GenAI Gateway line from an earlier draft ($600,000, from 10 million requests a day) is **removed**. The published gateway volume is 16 million queries a **month**, and Uber does not publish a price per query.
+- Do not divide the total by a user count. Uber has not published "150 million users" as the denominator for this platform, and "5–10% of infrastructure spend" is not a published share.
 
-| Component | Usage | Unit Cost | Monthly Cost |
-|-----------|-------|-----------|--------------|
-| **S3 storage (models + data)** | 1 PB | $0.023/GB | $23,000 |
-| **EMR (Spark feature engineering)** | 500 nodes × 24 hrs/day × 30 days | r5.4xlarge: $1.008/hr | $360,000 |
-| **EKS (K8s model serving)** | 2,000 pods across 500 nodes | c5.9xlarge: $1.53/hr × 24 × 30 | $550,000 |
-| **GPU training (p3.16xlarge)** | 50 instances × 12 hrs/day × 30 days | $24.48/hr | $441,000 |
-| **ElastiCache (Redis caching)** | 100 r6g.4xlarge nodes | $0.907/hr × 24 × 30 | $65,000 |
-| **Cassandra cluster (feature store)** | 500 i3.4xlarge nodes | $1.248/hr × 24 × 30 | $449,000 |
-| **GenAI Gateway (LLM API calls)** | 10M requests/day × 30 days | Avg $0.002/request | $600,000 |
-| **Data transfer (out)** | 200 TB/month | $0.09/GB | $18,000 |
-| **CloudWatch, monitoring** | - | - | $10,000 |
-| **Total** | | | **~$2,516,000/month** |
+| Component | Assumed usage | Unit price used | Monthly sketch |
+|-----------|---------------|-----------------|----------------|
+| Object storage | 1 PB | $0.023/GB | $23,000 |
+| Spark fleet | 500 × 720 hr | $1.008/hr | $363,000 |
+| Serving fleet | 500 × 720 hr | $1.53/hr | $551,000 |
+| GPU training | 50 × 12 hr × 30 days | $24.48/hr | $441,000 |
+| Cache | 100 × 720 hr | $0.907/hr | $65,000 |
+| Cassandra | 500 × 720 hr | $1.248/hr | $449,000 |
+| Data transfer | 200 TB | $0.09/GB | $18,000 |
+| Monitoring | round number | — | $10,000 |
+| **Illustrative total** | | | **about $1.9 million / month** |
 
-**Cost per user**: $2.5M / 150M users ≈ **$0.017 per user/month** (~$0.20 per user/year)
+The old headline of **about $2.5 million / month** was this sketch plus the removed $600,000 LLM line. It is not Uber's cost.
 
-**Reality check**: Uber's total infrastructure spend is much higher (includes compute for core services, not just ML). ML platform is estimated **5-10% of total infrastructure cost**.
-
-### Cost Optimization Strategies
-
-1. **Spot instances**: 70% of training and batch serving runs on spot instances (70-80% discount)
-2. **Model compression**: Quantize models (FP32 → INT8) for 4× speedup, 75% memory reduction (critical for serving)
-3. **Tiered serving**: Low-traffic models (<100 req/sec) run on shared nodes, high-traffic models get dedicated nodes
-4. **GenAI caching**: 30-50% cache hit rate saves $200K-300K/month on LLM API costs
-5. **Batch prediction**: Precompute recommendations/rankings overnight (cheaper than real-time serving)
+### What Uber did publish about cost control
+- GenAI Gateway centralizes usage and budgeting and writes audit logs for cost attribution. It does not publish a savings percentage [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
+- Spot-instance discounts, INT8 speedups, and a 30–50% LLM cache hit are not in the posts cited here.
 
 ---
 
@@ -1078,25 +1019,25 @@ prometheus-client==0.17.0  # Metrics export
 
 (In watch-and-read order)
 
-1. **[Michelangelo: Uber's Machine Learning Platform (Uber Blog)](https://www.uber.com/blog/michelangelo-machine-learning-platform/)** – Comprehensive overview of Michelangelo architecture, design decisions, and use cases.
+1. **[Michelangelo: Uber's Machine Learning Platform (September 2017)](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/)** – End-to-end workflow, Cassandra feature store, about 10,000 features, p95 under 5 ms or 10 ms, highest-traffic models over 250,000 predictions per second.
 
-2. **[Michelangelo Model Representation (Uber Blog)](https://www.uber.com/blog/michelangelo-model-representation-for-ai/)** – Deep dive into model serialization, versioning, and deployment.
+2. **[From Predictive to Generative (May 2024)](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/)** – About 400 projects, over 20,000 training jobs a month, more than 5,000 production models, 10 million real-time predictions per second at peak.
 
-3. **[Building Uber's Feature Store (Uber Blog)](https://www.uber.com/blog/feature-store/)** – How Uber built a centralized feature store to solve train-serve skew and enable feature reuse.
+3. **[Raising the Bar on ML Model Deployment Safety (October 2025)](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/)** – More than 15 million real-time predictions per second at peak. Shadow testing on over 75% of critical online use cases. Hue monitoring.
 
-4. **[AutoML at Uber (Uber Blog)](https://www.uber.com/blog/automl/)** – Automated hyperparameter tuning and model selection at scale.
+4. **[Palette Meta Store Journey (January 2024)](https://www.uber.com/us/en/blog/palette-meta-store-journey/)** – Michelangelo's feature store, Palette, and how offline and online serving are set up.
 
-5. **[Elastic Training at Uber (Uber Blog)](https://www.uber.com/blog/elastic-training/)** – Cost-efficient ML infrastructure with spot instances and resource sharing.
+5. **[GenAI Gateway (July 2024)](https://www.uber.com/us/en/blog/genai-gateway/)** – About 30 teams, 16 million queries per month, peak 25 QPS. PII redactor latency cut by more than 80%.
 
-6. **[Generative AI at Uber (Hypothetical)](https://www.uber.com/blog/generative-ai-at-uber/)** – GenAI Gateway design and cost optimization strategies (placeholder for actual blog post).
+6. **[Scaling Machine Learning at Uber with Michelangelo (November 2018)](https://www.uber.com/us/en/blog/scaling-michelangelo/)** – Hundreds of use cases, thousands of models, millions of predictions every second.
 
-7. **[Continuous Training and Deployment (Uber Blog)](https://www.uber.com/blog/michelangelo-continuous-training/)** – Shadow deployment, A/B testing, and continuous model retraining.
+7. **[Tuning Model Performance](https://www.uber.com/blog/tuning-model-performance/)** – Hyperparameter search, early stopping, and the train/test penalty. Replaces a dead `automl` URL.
 
-8. **[MLOps at Scale (re:Invent Talk)](https://www.youtube.com/watch?v=example)** – AWS re:Invent talk on building ML platforms (generic placeholder).
+8. **[Hidden Technical Debt in Machine Learning Systems (Sculley et al., NeurIPS 2015)](https://papers.nips.cc/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf)** – The paper the 2017 Michelangelo post says Uber was already seeing. Not an Uber metric source.
 
-9. **[Production ML Systems (Google)](https://papers.nips.cc/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf)** – Classic paper on "Hidden Technical Debt in Machine Learning Systems" (applicable to Uber).
+9. **[Feast](https://feast.dev/)** – Open-source feature store. Further reading, not an Uber measurement.
 
-10. **[Feature Store for ML (Feast)](https://feast.dev/)** – Open-source feature store inspired by Uber/Netflix/Airbnb systems.
+Removed as dead or placeholder: `michelangelo-model-representation-for-ai`, `feature-store`, `automl`, `elastic-training`, `generative-ai-at-uber`, `michelangelo-continuous-training`, and `youtube.com/watch?v=example`.
 
 ---
 
@@ -1474,7 +1415,7 @@ graph TB
 
 ---
 
-### Q4: Your ML platform serves 100M predictions/second. How do you achieve sub-50ms p99 latency for real-time predictions?
+### Q4: Michelangelo's published peak in October 2025 was more than 15 million real-time predictions per second. The 2017 post reported p95 under 10 ms when a model read Cassandra. How do you keep a feature read and a model eval inside a tight latency budget at that rate?
 
 **Strong Answer**:
 
@@ -1764,20 +1705,24 @@ graph TB
 
 ## Summary
 
-Uber Michelangelo demonstrates **enterprise ML platform at scale**:
-- **End-to-end ML lifecycle**: Data → Features → Training → Serving → Monitoring
-- **Unified Feature Store**: Prevents train-serve skew, enables feature reuse across 8,000+ models
-- **Multi-tenancy**: Single K8s cluster serves 1,000s of models (10× cost reduction)
-- **AutoML**: Automated hyperparameter tuning (40% faster time-to-production)
-- **GenAI Gateway**: Intelligent LLM routing, semantic caching, safety guardrails (40-60% cost savings)
-- **Phased deployment**: Shadow → Canary → Gradual rollout (90% fewer production incidents)
-- **100M+ predictions/second** at <50ms p99 latency across 150M users
+Uber's **Michelangelo** is the shared ML platform, with published scale that moved over time:
+- **2017**: p95 under 5 ms or 10 ms, highest-traffic models over 250,000 predictions per second, about 10,000 features [[1]](https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/).
+- **May 2024**: more than 5,000 production models, 10 million real-time predictions per second at peak, about 400 projects, over 20,000 training jobs a month [[2]](https://www.uber.com/us/en/blog/from-predictive-to-generative-ai/).
+- **October 2025**: more than 15 million real-time predictions per second at peak, shadow testing on over 75% of critical online use cases [[3]](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/).
+- **GenAI Gateway**: 16 million queries a month at peak 25 QPS, not a published 40% cost cut [[5]](https://www.uber.com/us/en/blog/genai-gateway/).
+- **Palette** is the feature store [[4]](https://www.uber.com/us/en/blog/palette-meta-store-journey/).
 
 **Key Lessons**:
-1. Feature Store is critical for preventing train-serve skew (single source of truth for features)
-2. Multi-tenancy enables cost-efficient serving at scale (don't provision dedicated infrastructure per model)
-3. Shadow deployment catches bugs before users are impacted (validate in production without risk)
-4. AutoML accelerates iteration (data scientists focus on problem, not hyperparameter tuning)
-5. GenAI Gateway centralizes LLM access, enables cost optimization and safety at scale
+1. Use the dated prediction rate. 250,000 per second (2017), millions (2018), 10 million (May 2024), and 15 million (October 2025) are different measurements. None of them is 100 million.
+2. The latency Uber published in 2017 is a p95 under 5 ms or 10 ms, not a current sub-50 ms p99.
+3. The feature store's job is one definition for training and serving. Uber did not publish a "zero skew incidents" result.
+4. The GenAI Gateway's published job is a single audited front door and PII redaction, at 16 million queries a month.
+5. Any dollar total in this case study is an illustrative rental sketch. The old ~$2.5 million figure included an LLM line built from the wrong request volume.
+
+## Related case studies
+
+- **[Airbnb Chronon](../airbnb-chronon/)** — a feature platform aimed at the same train-serve consistency problem Palette is built for.
+- **[Netflix recommendations](../netflix-recommendations/)** — online ranking with a published latency example and a separate offline path.
+- **[Shopify Sidekick](../shopify-sidekick/)** — another place a company published an LLM cost estimate, and labeled it as an estimate.
 
 This case study is interview-ready for Senior/Staff/Principal ML Platform roles at companies building enterprise ML infrastructure.
