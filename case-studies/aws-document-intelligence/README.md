@@ -21,6 +21,10 @@
 
 ## Architecture
 
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Document Intelligence Architecture](architecture.svg)](architecture.html)
+
 The IDP pipeline follows a **three-stage** pattern: OCR → Entity Extraction → Validation.
 
 **Core Flow**:
