@@ -1563,7 +1563,234 @@ prometheus-client==0.19.0  # Metrics export
 
 ---
 
-(Due to response length limits, I'll continue with the remaining interview questions in the next response or we can consider this complete with 3 strong interview Q&A. Let me know if you'd like me to continue with questions 4-8.)
+### Q4: Your GraphQL agent generates queries but 20% fail due to syntax errors. How do you debug and improve quality?
+
+**Strong Answer**:
+
+**Problem**: GraphQL queries fail at runtime with syntax errors (missing braces, wrong field names, invalid filters) → user sees error message, bad experience.
+
+**Debugging Process**:
+
+**1. Log Analysis** (Identify Pattern):
+- Query production logs for failed queries: `SELECT query, error FROM logs WHERE success = false`
+- **Common patterns**:
+  - Missing closing braces: `{ products { title` (missing `}`)
+  - Wrong field names: `product.inventory` instead of `product.totalInventory` (deprecated field)
+  - Invalid filters: `query: "price>100"` (wrong syntax, should be `query: "price:>100"`)
+- **Example**: 60% of errors are "Field 'inventory' doesn't exist on Product" (deprecated field still being generated)
+
+**2. Root Cause Analysis**:
+- **Model memorized old schema**: Trained on internet examples (StackOverflow uses old Shopify API v2019-07)
+- **Vector search retrieves wrong docs**: Query "get product inventory" retrieves old API docs with deprecated fields
+- **Prompt doesn't enforce validation**: Model generates query without syntax check
+
+**3. Immediate Fix** (Self-Healing in Real-Time):
+- **Validation layer**: Parse query with GraphQL validator before execution
+  ```python
+  def validate_and_fix_query(query, schema):
+      try:
+          parse_graphql(query, schema)
+          return query  # Valid
+      except SyntaxError as e:
+          # Self-healing: Ask frontier model to fix
+          fixed_query = claude_fix_syntax(query, error=e, schema=schema)
+          return fixed_query
+  ```
+- **Result**: 95% of syntax errors automatically fixed before user sees them
+
+**4. Long-Term Fix** (Improve Training Data):
+- **Update vector store**: Re-index with current schema (Shopify API v2024-10), remove old docs
+- **Healed examples as training data**: 
+  - Collect all self-healed queries from production (bad → good pairs)
+  - Add to training set: `{"query": "get product inventory", "correct_graphql": "{ products { totalInventory } }"}`
+  - Fine-tune model: 10K healed examples improve accuracy from 80% → 95%
+- **Prompt improvements**:
+  ```
+  GraphQL Schema (current as of 2024-10):
+  - Product.totalInventory (use this, NOT deprecated 'inventory')
+  - Always validate syntax before returning query
+  ```
+
+**5. Validation & Deployment**:
+- **Golden set**: 500 test queries, run through new model
+- **Metrics**: Syntax error rate must be <2% (down from 20%)
+- **A/B test**: Deploy to 10% traffic, monitor error rate
+- **Result**: Error rate drops from 20% → 3% (97% queries execute successfully)
+
+**6. Continuous Monitoring**:
+- **Alert if error rate > 5%** (indicates schema changed or model degraded)
+- **Weekly review**: Top 10 error types → fix systematically
+
+**Result**: Shopify's self-healing pipeline generated 61,000 training examples over 6 months, continuously improving GraphQL agent quality.
+
+**Cite**: Shopify Sidekick (self-healing pipeline, 61K examples, 96% cost reduction), Trust Bank (validation layers), KONE (continuous monitoring).
+
+---
+
+### Q5: Design a conversational AI agent that can maintain context across 10+ turns. What are your key architecture decisions?
+
+**Strong Answer**:
+
+**Challenge**: Multi-turn conversations require:
+- Remembering what user said 5 turns ago ("that order" = order mentioned in turn 2)
+- Tracking conversation state (is user asking follow-up or new question?)
+- Handling context window limits (10 turns × 500 tokens = 5K tokens, expensive)
+
+**Architecture Decisions**:
+
+**1. Session Management** (DynamoDB or Redis):
+
+**Why**: Serverless functions (Lambda) are stateless → need external state store.
+
+**Schema**:
+```json
+{
+  "session_id": "user-12345-20241206",
+  "conversation_history": [
+    {"turn": 1, "user": "Show my recent orders", "agent": "Here are 3 orders: ..."},
+    {"turn": 2, "user": "What about the first one?", "agent": "Order #67890 shipped..."},
+    {"turn": 3, "user": "When will it arrive?", "agent": "Estimated Dec 10..."}
+  ],
+  "entities": {
+    "current_order": "67890",  // Extracted from turn 2
+    "user_intent": "order_tracking"
+  },
+  "last_updated": "2024-12-06T10:30:00Z",
+  "expires_at": 1702500000  // TTL: 24 hours
+}
+```
+
+**Benefits**:
+- **Context continuity**: "it" in turn 3 resolves to order #67890 from turn 2
+- **Fast retrieval**: DynamoDB read <10ms
+- **Cost**: $0.25 per 1M reads, negligible
+
+**2. Conversation Summarization** (Compress After Turn 10):
+
+**Why**: Sending 10 turns × 500 tokens = 5K tokens every turn → expensive ($0.008/query at Claude Instant rates).
+
+**Approach**:
+```python
+def summarize_conversation(turns_1_to_10):
+    prompt = f"""
+    Summarize this conversation in 2-3 sentences. Keep key facts:
+    - What is user trying to accomplish?
+    - What information has been provided?
+    - What entities are being discussed (order IDs, product names)?
+    
+    Conversation:
+    {turns_1_to_10}
+    
+    Summary:
+    """
+    summary = llm(prompt, max_tokens=200)  # 200 tokens summary
+    return summary
+```
+
+**Result**:
+- Turns 1-10 (5,000 tokens) → Summary (200 tokens)
+- Subsequent turns: Send summary + last 3 turns (1,700 tokens vs. 5,500 tokens)
+- **Cost savings**: 70% reduction in context tokens
+
+**3. Entity Tracking** (Extract and Store Key References):
+
+**Why**: User says "that order", "the product I mentioned", "my address" → need to resolve references.
+
+**Implementation**:
+```python
+def extract_entities(user_message, conversation_history):
+    """
+    Extract entities from current turn, resolve references from history
+    """
+    # Named Entity Recognition
+    entities = ner_model(user_message)  # {"order_id": "67890", "product": "Widget A"}
+    
+    # Coreference resolution
+    if "that order" in user_message.lower():
+        # Resolve "that" to most recent order mentioned
+        entities["order_id"] = conversation_history[-1].get("entities", {}).get("order_id")
+    
+    return entities
+```
+
+**Storage**: Update session's `entities` dict on every turn.
+
+**4. Just-in-Time (JIT) Context Loading**:
+
+**Why**: Don't send all 10 turns to model if only last 2 are relevant.
+
+**Approach**:
+- **Classify query**: Is this a follow-up (needs context) or new topic (doesn't need context)?
+  - Follow-up: "What about that one?" → Load last 3 turns
+  - New topic: "Show me product recommendations" → No context needed
+- **Dynamic context**: Only send relevant turns (saves tokens)
+
+**Example**:
+```python
+if is_followup_question(user_message):
+    context = conversation_history[-3:]  # Last 3 turns
+else:
+    context = []  # New topic, fresh start
+```
+
+**5. Conversation Memory Types**:
+
+**Short-term memory** (last 3 turns):
+- Sent to model every turn
+- Used for immediate context ("that", "it", "the first one")
+
+**Long-term memory** (summary of turns 1-10):
+- Compressed summary
+- Used for overall conversation context ("remember, I wanted Louisiana well data")
+
+**Entity memory** (extracted facts):
+- Stored in session: `{"current_order": "67890", "user_location": "Louisiana"}`
+- Injected into prompt: "User is asking about order #67890"
+
+**6. Handling Turn Limits** (Prevent Infinite Conversations):
+
+**Why**: Some users will chat for 50 turns → unbounded cost.
+
+**Mitigation**:
+- **Turn limit**: Max 20 turns per session
+- **Turn 21**: "This conversation is getting long. Would you like me to start fresh or escalate to a human?"
+- **Alternative**: After turn 15, ask user to rate conversation ("Was this helpful?"). If not, escalate.
+
+**7. Example Multi-Turn Flow**:
+
+```
+Turn 1:
+User: "Show my recent orders"
+Agent: [Loads order history] "Here are 3 orders: #67890, #67891, #67892"
+Entities: {}
+
+Turn 2:
+User: "What about the first one?"
+Agent: [Resolves "first one" = #67890] "Order #67890 shipped yesterday"
+Entities: {"current_order": "67890"}
+
+Turn 3:
+User: "When will it arrive?"
+Agent: [Uses current_order from entities] "Order #67890 arrives Dec 10"
+Entities: {"current_order": "67890"}
+
+Turn 11:
+[Summarize turns 1-10, store summary]
+User: "What was my first question?"
+Agent: [Loads summary] "You asked about your recent orders, specifically order #67890"
+```
+
+**Cost** (10K conversations/month, avg 5 turns each):
+- **Without optimization**: 50K turns × 5K tokens (full history) × $1.60/M = $400/month
+- **With optimization**: 50K turns × 1.7K tokens (summary + last 3) × $1.60/M = $136/month
+- **Savings**: 66%
+
+**Result**:
+- **Coupa Sentinel**: 234 production agents, maintains context across 3-5 turns on average
+- **Shopify Sidekick**: Just-in-Time instructions reduce system prompt bloat, maintains relevance
+- **User satisfaction**: 80% thumbs-up rate (compared to 60% for agents without context)
+
+**Cite**: Coupa (234 agents, persistent memory), Shopify Sidekick (JIT instructions), Trust Bank (session management with DynamoDB).
 
 ---
 
