@@ -1,7 +1,7 @@
 # Production AI Case Studies
 **Real-world AI system architectures from leading companies, with technical deep-dives and interview prep**
 
-A curated collection of 12 production AI systems from companies like Netflix, Uber, Shopify, and AWS customers, analyzing their architecture decisions, AWS service mappings, failure modes, and evaluation strategies. Each case study includes system diagrams, implementation code, and 5-8 interview questions with detailed answers.
+A curated collection of 15 production AI systems from companies like Netflix, Uber, Shopify, and AWS customers, analyzing their architecture decisions, AWS service mappings, failure modes, and evaluation strategies. Each case study includes system diagrams, implementation code, and interview questions with detailed answers.
 
 **Maintained by:** [Hussain Sehorewala](https://www.linkedin.com/in/hussain-sehorewala/)
 
@@ -13,9 +13,12 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 |---------|--------|----------|------------------|------------|-------|
 | **[Enverus](case-studies/aws-bedrock-knowledge-bases/)** | Energy Intelligence | RAG Knowledge Assistant | Bedrock KB, OpenSearch Serverless, Lambda | ⭐⭐⭐ | 52K users, 25yrs data |
 | **[Coupa/Cox Auto](case-studies/aws-agentic-customer-support/)** | B2B SaaS / Automotive | Agentic Customer Support | Bedrock Agents, Lambda, DynamoDB | ⭐⭐⭐⭐ | 234 agents, 150+ tools |
+| **[MoEngage](case-studies/moengage-agentcore-gateway/)** | Customer engagement | MCP gateway over private APIs | AgentCore Gateway, Cedar, VPC Lattice | ⭐⭐⭐⭐ | ~400 APIs, 10 agents, 7 Regions |
 | **[Acentra Health](case-studies/aws-document-intelligence/)** | Healthcare | Document Intelligence (IDP) | Textract, Bedrock, Step Functions | ⭐⭐⭐ | 35M pages/year |
 | **[Capitec/Empower](case-studies/aws-contact-center-analytics/)** | Banking / FinTech | Contact Center Analytics | Connect, Bedrock, Transcribe | ⭐⭐⭐ | 100% call analysis |
+| **[Stretto](case-studies/stretto-nova-sonic/)** | Legal services | Real-time voice intake | Nova 2 Sonic, ECS on Fargate, Aurora | ⭐⭐⭐⭐ | ~8 min calls, 20% relative conversion |
 | **[TymeX/DTCC](case-studies/aws-code-productivity/)** | FinTech / Financial Services | Code Productivity Agents | Q Developer, Bedrock | ⭐⭐⭐ | 40% productivity gain |
+| **[monday.com](case-studies/monday-ai-teammates/)** | Work management | Production coding agents | Bedrock, EKS, EFS, SQS | ⭐⭐⭐⭐⭐ | 9/10 builders on AI tools monthly |
 | **[Netmedias](case-studies/media-localization/)** | Streaming Media | Media Localization/Subtitles | Bedrock, MediaConvert, Lambda | ⭐⭐⭐ | 2.4K episodes, 9 languages |
 | **[AstraZeneca](case-studies/multi-agent-orchestration/)** | Pharma R&D | Multi-Agent Orchestration | Bedrock Agents, Supervisor Pattern | ⭐⭐⭐⭐ | 1K+ users, 6-mo rollout |
 | **[Trust Bank/KONE](case-studies/llm-evals-guardrails/)** | Banking / Industrial | LLM Evals & Guardrails | Bedrock Guardrails, CloudWatch | ⭐⭐⭐⭐ | 52% AI resolution, 98% accuracy |
@@ -39,10 +42,11 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 
 ### Path 2: Agentic AI (Intermediate → Advanced)
 1. **[Coupa/Cox Agentic Support](case-studies/aws-agentic-customer-support/)** – Single-agent patterns with tool calling, ReAct loops
-2. **[AstraZeneca Multi-Agent](case-studies/multi-agent-orchestration/)** – Supervisor pattern, agent coordination, complex workflows
-3. **[Shopify Sidekick](case-studies/shopify-sidekick/)** – Production agents with self-healing, continual learning, cost optimization
+2. **[MoEngage MCP Gateway](case-studies/moengage-agentcore-gateway/)** – One AgentCore Gateway in front of a private API estate, Cedar before the tool catalog is sent
+3. **[AstraZeneca Multi-Agent](case-studies/multi-agent-orchestration/)** – Supervisor pattern, agent coordination, complex workflows
+4. **[Shopify Sidekick](case-studies/shopify-sidekick/)** – Production agents with self-healing, continual learning, cost optimization
 
-**Key Skills**: Tool orchestration, multi-agent patterns, self-healing, production deployment
+**Key Skills**: Tool orchestration, MCP gateways, multi-agent patterns, self-healing, production deployment
 
 ---
 
@@ -50,8 +54,9 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 1. **[Acentra Health IDP](case-studies/aws-document-intelligence/)** – OCR + ML extraction, healthcare document processing
 2. **[Netmedias Localization](case-studies/media-localization/)** – Multimodal: frame selection + subtitle generation across 9 languages
 3. **[Capitec Contact Center](case-studies/aws-contact-center-analytics/)** – Speech-to-text, sentiment analysis, real-time transcription
+4. **[Stretto Tara](case-studies/stretto-nova-sonic/)** – Live speech-to-speech intake on Nova 2 Sonic, with rules sorting the lead after the call
 
-**Key Skills**: Textract, multimodal models, batch processing, quality assurance
+**Key Skills**: Textract, multimodal models, speech-to-speech, batch processing, quality assurance
 
 ---
 
@@ -73,6 +78,15 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 
 ---
 
+### Path 6: Agents shipping work (2026)
+1. **[MoEngage MCP Gateway](case-studies/moengage-agentcore-gateway/)** – Private APIs as permission-scoped tools, identity outside the model
+2. **[Stretto Tara](case-studies/stretto-nova-sonic/)** – A voice agent that collects and does not decide, with session continuation
+3. **[monday.com AI Teammates](case-studies/monday-ai-teammates/)** – Coding agents, sandbox before review, merge as a score
+
+**Key Skills**: MCP and Cedar, speech-to-speech, evals held apart from model upgrades, confidence-gated action
+
+---
+
 ## 🧩 Cross-Cutting Patterns
 
 ### RAG Architectures
@@ -84,20 +98,28 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 ### Agent Patterns
 - **Supervisor + subagents**: [AstraZeneca](case-studies/multi-agent-orchestration/), [Shopify](case-studies/shopify-sidekick/)
 - **Tool orchestration**: [Coupa/Cox](case-studies/aws-agentic-customer-support/) (AgentCore, 150+ tools)
+- **MCP gateway, Cedar before `tools/list`**: [MoEngage](case-studies/moengage-agentcore-gateway/) (~400 private operations, search-first tools)
+- **MCP as the standard's source**: [monday.com](case-studies/monday-ai-teammates/) (Guardrails read internal docs through MCP)
 - **Just-in-Time instructions**: [Shopify Sidekick](case-studies/shopify-sidekick/)
 - **Persistent memory**: [Coupa](case-studies/aws-agentic-customer-support/), multi-turn conversations
+- **File memory, not a vector store**: [monday.com](case-studies/monday-ai-teammates/) (`MEMORY.md` and a daily diary on EFS)
 
 ### Evaluation & Safety
 - **LLM-as-a-judge**: [Trust Bank](case-studies/llm-evals-guardrails/) (Cohen's Kappa 0.61), [Shopify](case-studies/shopify-sidekick/) (GTX eval)
 - **Ground truth sets**: [Shopify](case-studies/shopify-sidekick/) (61K self-healed examples), [Trust Bank](case-studies/llm-evals-guardrails/)
 - **Guardrails**: [Trust Bank](case-studies/llm-evals-guardrails/) (Bedrock Guardrails), [KONE](case-studies/llm-evals-guardrails/)
 - **Continuous monitoring**: [Capitec](case-studies/aws-contact-center-analytics/) (5K transcriptions/day), [Uber](case-studies/uber-michelangelo/)
+- **Evals moved, model held still**: [monday.com](case-studies/monday-ai-teammates/) (five judged dimensions plus merge, revert, and zero-touch rates)
+- **Decisions kept out of the model**: [Stretto](case-studies/stretto-nova-sonic/) (attorney-defined rules sort the lead; the voice model collects)
 
 ### Cost & Latency Optimization
 - **Model distillation**: [Shopify](case-studies/shopify-sidekick/) (frontier → open-source: 96% cost reduction)
 - **Prompt compression (gisting)**: [Shopify](case-studies/shopify-sidekick/) (6K → 1.5K tokens, 19% TTFT reduction)
 - **Caching strategies**: [Netflix](case-studies/netflix-recommendations/) (EVCache), [Uber](case-studies/uber-michelangelo/) (Redis)
 - **Multi-tenancy**: [Uber Michelangelo](case-studies/uber-michelangelo/) (8K+ models on shared infrastructure)
+- **Don't send the tool catalog**: [MoEngage](case-studies/moengage-agentcore-gateway/) (a full `tools/list` is over 20,000 tokens before the task starts)
+- **Speech-to-speech instead of a voice cascade**: [Stretto](case-studies/stretto-nova-sonic/) (per-minute cost versus the previous stack is theirs; the case labels its own bill as an estimate)
+- **Cost attribution before cost cutting**: [monday.com](case-studies/monday-ai-teammates/) (application inference profiles on every model call)
 
 ### Production ML Infrastructure
 - **Feature stores**: [Uber Michelangelo](case-studies/uber-michelangelo/), [Airbnb Chronon](case-studies/airbnb-chronon/), [Netflix](case-studies/netflix-recommendations/)
@@ -109,7 +131,7 @@ A curated collection of 12 production AI systems from companies like Netflix, Ub
 
 ## 💼 Interview Preparation
 
-This repository is designed for **Senior to Principal AI/ML Engineer roles** at companies building production AI systems. Each case study includes **5-8 interview questions** with comprehensive answers covering architecture, tradeoffs, failure modes, and scale considerations.
+This repository is designed for **Senior to Principal AI/ML Engineer roles** at companies building production AI systems. Each case study includes interview questions with comprehensive answers covering architecture, tradeoffs, failure modes, and scale considerations.
 
 ### Question Types Covered
 
@@ -181,7 +203,7 @@ This repository is designed for **Senior to Principal AI/ML Engineer roles** at 
 - Infrastructure as Code (Terraform)
 - Key dependencies
 
-**9. Interview Questions (5-8)**:
+**9. Interview Questions**:
 - Real interview questions with detailed answers
 - Architecture decisions, tradeoffs, debugging, scale
 
