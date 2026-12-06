@@ -1,248 +1,214 @@
-# 🏗️ Production AI Case Studies
-### Real-World AI System Architectures on AWS and Beyond
+# Production AI Case Studies
+**Real-world AI system architectures from leading companies, with technical deep-dives and interview prep**
 
-A technical portfolio showcasing production AI systems from leading companies, with deep-dive analyses of architecture, implementation, and AWS-based solutions. Each case study includes system diagrams, design decisions, failure modes, evaluation strategies, and interview-ready Q&A.
+A curated collection of 12 production AI systems from companies like Netflix, Uber, Shopify, and AWS customers, analyzing their architecture decisions, AWS service mappings, failure modes, and evaluation strategies. Each case study includes system diagrams, implementation code, and 5-8 interview questions with detailed answers.
 
 **Maintained by:** [Hussain Sehorewala](https://www.linkedin.com/in/hussain-sehorewala/)
 
 ---
 
-## 📚 Case Studies Overview
+## 📚 Case Studies
 
-| Company | Use Case | Domain | AWS Services | Complexity | Scale |
-|---------|----------|--------|--------------|------------|-------|
-| [Enverus](#enverus-rag-knowledge-assistant) | RAG Knowledge Assistant | Energy Intelligence | Bedrock KB, Aurora, OpenSearch | ⭐⭐⭐ | 52K users, 25yrs data |
-| [Coupa / Cox Auto](#agentic-customer-support) | Agentic Customer Support | B2B SaaS / Automotive | Bedrock Agents, AgentCore, Lambda | ⭐⭐⭐⭐ | 234 agents, 150+ workflows |
-| [Acentra Health](#document-intelligence-idp) | Document Intelligence (IDP) | Healthcare | Textract, Bedrock, S3, Step Functions | ⭐⭐⭐ | 35M pages/year |
-| [Capitec / Empower](#contact-center-analytics) | Contact Center Analytics | Banking / FinTech | Connect, Bedrock, Transcribe | ⭐⭐⭐ | 100% call analysis |
-| [TymeX / DTCC](#code-productivity-agents) | Code Productivity Agents | FinTech / Financial Services | Q Developer (CodeWhisperer), Bedrock | ⭐⭐⭐ | 40% productivity gain |
-| [Netmedias](#media-localization) | Media Localization/Subtitles | Streaming Media | Bedrock, MediaConvert, Lambda | ⭐⭐⭐ | 2.4K episodes, 9 languages |
-| [AstraZeneca](#multi-agent-orchestration) | Multi-Agent Orchestration | Pharma R&D | Bedrock Agents, Supervisor Pattern | ⭐⭐⭐⭐ | 1K+ users, 6-month prod rollout |
-| [Trust Bank / KONE](#llm-evals-guardrails) | LLM Evals & Guardrails | Banking / Industrial | Bedrock Guardrails, CloudWatch | ⭐⭐⭐⭐ | 52% AI resolution rate |
-| [Netflix](#netflix-recommendations) | Recommendation System | Streaming Media | (AWS mapping provided) | ⭐⭐⭐⭐⭐ | 200M+ subscribers |
-| [Uber](#uber-michelangelo) | ML Platform (Michelangelo) | Mobility / Delivery | (AWS mapping provided) | ⭐⭐⭐⭐⭐ | 1000s of models |
-| [Airbnb](#airbnb-chronon) | Feature Platform (Chronon) | Travel / Marketplace | (AWS mapping provided) | ⭐⭐⭐⭐ | Online/offline consistency |
-| [Shopify](#shopify-sidekick) | Production AI Agent (Sidekick) | E-commerce | (AWS mapping provided) | ⭐⭐⭐⭐ | 2K req/min, 96% cost reduction |
+| Company | Domain | Use Case | Key AWS Services | Difficulty | Scale |
+|---------|--------|----------|------------------|------------|-------|
+| **[Enverus](case-studies/aws-bedrock-knowledge-bases/)** | Energy Intelligence | RAG Knowledge Assistant | Bedrock KB, OpenSearch Serverless, Lambda | ⭐⭐⭐ | 52K users, 25yrs data |
+| **[Coupa/Cox Auto](case-studies/aws-agentic-customer-support/)** | B2B SaaS / Automotive | Agentic Customer Support | Bedrock Agents, Lambda, DynamoDB | ⭐⭐⭐⭐ | 234 agents, 150+ tools |
+| **[Acentra Health](case-studies/aws-document-intelligence/)** | Healthcare | Document Intelligence (IDP) | Textract, Bedrock, Step Functions | ⭐⭐⭐ | 35M pages/year |
+| **[Capitec/Empower](case-studies/aws-contact-center-analytics/)** | Banking / FinTech | Contact Center Analytics | Connect, Bedrock, Transcribe | ⭐⭐⭐ | 100% call analysis |
+| **[TymeX/DTCC](case-studies/aws-code-productivity/)** | FinTech / Financial Services | Code Productivity Agents | Q Developer, Bedrock | ⭐⭐⭐ | 40% productivity gain |
+| **[Netmedias](case-studies/media-localization/)** | Streaming Media | Media Localization/Subtitles | Bedrock, MediaConvert, Lambda | ⭐⭐⭐ | 2.4K episodes, 9 languages |
+| **[AstraZeneca](case-studies/multi-agent-orchestration/)** | Pharma R&D | Multi-Agent Orchestration | Bedrock Agents, Supervisor Pattern | ⭐⭐⭐⭐ | 1K+ users, 6-mo rollout |
+| **[Trust Bank/KONE](case-studies/llm-evals-guardrails/)** | Banking / Industrial | LLM Evals & Guardrails | Bedrock Guardrails, CloudWatch | ⭐⭐⭐⭐ | 52% AI resolution, 98% accuracy |
+| **[Netflix](case-studies/netflix-recommendations/)** | Streaming Media | Recommendation System | EMR, EKS, Cassandra, ElastiCache | ⭐⭐⭐⭐⭐ | 260M+ subscribers |
+| **[Uber](case-studies/uber-michelangelo/)** | Mobility / Delivery | ML Platform (Michelangelo) | EMR, EKS, S3, EC2 (GPUs) | ⭐⭐⭐⭐⭐ | 100M+ predictions/sec |
+| **[Airbnb](case-studies/airbnb-chronon/)** | Travel / Marketplace | Feature Platform (Chronon) | EMR, DynamoDB, ElastiCache | ⭐⭐⭐⭐ | Online/offline consistency |
+| **[Shopify](case-studies/shopify-sidekick/)** | E-commerce | Production AI Agent (Sidekick) | Bedrock, SageMaker, Lambda | ⭐⭐⭐⭐ | 2K req/min, 96% cost reduction |
 
 ---
 
-## 🗺️ Learning Paths
+## 🎯 Learning Paths
 
-### Path 1: RAG Systems (Start → Intermediate)
-1. **Enverus RAG Knowledge Assistant** – Basics of Knowledge Bases, hybrid search, metadata filtering
-2. **Netflix Recommendations** – Offline/online/nearline computation patterns
-3. **Shopify Sidekick** – Production-ready agentic RAG with tool calling
+### Path 1: RAG Systems (Beginner → Intermediate)
+1. **[Enverus RAG Knowledge Assistant](case-studies/aws-bedrock-knowledge-bases/)** – Foundations of Knowledge Bases, hybrid search, metadata filtering
+2. **[Trust Bank LLM Evals](case-studies/llm-evals-guardrails/)** – Evaluation strategies, LLM-as-a-judge, production guardrails
+3. **[Netflix Recommendations](case-studies/netflix-recommendations/)** – Advanced ranking, two-stage pipelines, feature stores
+
+**Key Skills**: Vector embeddings, retrieval strategies, eval frameworks, grounding & citations
+
+---
 
 ### Path 2: Agentic AI (Intermediate → Advanced)
-1. **Coupa Sentinel** – Single-agent patterns with tool access
-2. **AstraZeneca Development Assistant** – Multi-agent orchestration with supervisor pattern
-3. **Cox Automotive FleetMate** – Scale: 17 production solutions from repeatable patterns
+1. **[Coupa/Cox Agentic Support](case-studies/aws-agentic-customer-support/)** – Single-agent patterns with tool calling, ReAct loops
+2. **[AstraZeneca Multi-Agent](case-studies/multi-agent-orchestration/)** – Supervisor pattern, agent coordination, complex workflows
+3. **[Shopify Sidekick](case-studies/shopify-sidekick/)** – Production agents with self-healing, continual learning, cost optimization
 
-### Path 3: Document Processing & Vision
-1. **Acentra Health IDP** – OCR + ML extraction pipeline
-2. **Netmedias Dramaze** – Multimodal: frame selection + subtitle generation
-3. **Rocket Close** – Document + LLM: 30min → 2min processing
+**Key Skills**: Tool orchestration, multi-agent patterns, self-healing, production deployment
 
-### Path 4: Production MLOps & Platforms
-1. **Uber Michelangelo** – Three-plane ML platform (control, offline, online)
-2. **Airbnb Chronon** – Feature platform with online/offline consistency
-3. **Trust Bank + KONE** – Evaluation, guardrails, and production safety
+---
+
+### Path 3: Document AI & Vision
+1. **[Acentra Health IDP](case-studies/aws-document-intelligence/)** – OCR + ML extraction, healthcare document processing
+2. **[Netmedias Localization](case-studies/media-localization/)** – Multimodal: frame selection + subtitle generation across 9 languages
+3. **[Capitec Contact Center](case-studies/aws-contact-center-analytics/)** – Speech-to-text, sentiment analysis, real-time transcription
+
+**Key Skills**: Textract, multimodal models, batch processing, quality assurance
+
+---
+
+### Path 4: ML Platforms & MLOps (Advanced)
+1. **[Uber Michelangelo](case-studies/uber-michelangelo/)** – End-to-end ML platform, feature stores, model serving at scale
+2. **[Airbnb Chronon](case-studies/airbnb-chronon/)** – Feature platform with online/offline consistency, streaming features
+3. **[Netflix Recommendations](case-studies/netflix-recommendations/)** – Production ML at massive scale, A/B testing, continuous training
+
+**Key Skills**: Feature engineering, model serving, MLOps, observability, cost optimization
+
+---
+
+### Path 5: Production Evals & Safety
+1. **[Trust Bank/KONE Evals](case-studies/llm-evals-guardrails/)** – LLM-as-a-judge, golden sets, production monitoring
+2. **[Shopify Sidekick](case-studies/shopify-sidekick/)** – GTX evaluation, self-healing, continual learning loops
+3. **[Coupa/Cox Agents](case-studies/aws-agentic-customer-support/)** – Agent evaluation, failure modes, human-in-the-loop
+
+**Key Skills**: Evaluation metrics, guardrails, monitoring, continuous improvement
 
 ---
 
 ## 🧩 Cross-Cutting Patterns
 
 ### RAG Architectures
-- **Hybrid search** (keyword + semantic): Enverus, Netflix
-- **Metadata filtering**: Enverus, AstraZeneca
-- **Reranking**: Trust Bank (LLM-as-a-judge)
-- **Online/offline consistency**: Airbnb Chronon, Uber Michelangelo
+- **Hybrid search** (semantic + keyword): [Enverus](case-studies/aws-bedrock-knowledge-bases/), [Netflix](case-studies/netflix-recommendations/)
+- **Metadata filtering**: [Enverus](case-studies/aws-bedrock-knowledge-bases/), [AstraZeneca](case-studies/multi-agent-orchestration/)
+- **Reranking**: [Trust Bank](case-studies/llm-evals-guardrails/) (LLM-as-a-judge), [Enverus](case-studies/aws-bedrock-knowledge-bases/)
+- **Online/offline consistency**: [Airbnb Chronon](case-studies/airbnb-chronon/), [Uber Michelangelo](case-studies/uber-michelangelo/)
 
 ### Agent Patterns
-- **Supervisor + subagents**: AstraZeneca, Shopify
-- **Tool orchestration**: Coupa (AgentCore), Cox Automotive
-- **Just-in-time instructions**: Shopify Sidekick
-- **Persistent memory**: Coupa Sentinel
+- **Supervisor + subagents**: [AstraZeneca](case-studies/multi-agent-orchestration/), [Shopify](case-studies/shopify-sidekick/)
+- **Tool orchestration**: [Coupa/Cox](case-studies/aws-agentic-customer-support/) (AgentCore, 150+ tools)
+- **Just-in-Time instructions**: [Shopify Sidekick](case-studies/shopify-sidekick/)
+- **Persistent memory**: [Coupa](case-studies/aws-agentic-customer-support/), multi-turn conversations
 
 ### Evaluation & Safety
-- **LLM-as-a-judge**: Trust Bank, KONE, Shopify
-- **Ground truth sets (GTX)**: Shopify (production-derived)
-- **Guardrails**: Trust Bank (Bedrock Guardrails), NarrateAI (composite evaluators)
-- **Continuous monitoring**: Empower (5K transcriptions/day)
+- **LLM-as-a-judge**: [Trust Bank](case-studies/llm-evals-guardrails/) (Cohen's Kappa 0.61), [Shopify](case-studies/shopify-sidekick/) (GTX eval)
+- **Ground truth sets**: [Shopify](case-studies/shopify-sidekick/) (61K self-healed examples), [Trust Bank](case-studies/llm-evals-guardrails/)
+- **Guardrails**: [Trust Bank](case-studies/llm-evals-guardrails/) (Bedrock Guardrails), [KONE](case-studies/llm-evals-guardrails/)
+- **Continuous monitoring**: [Capitec](case-studies/aws-contact-center-analytics/) (5K transcriptions/day), [Uber](case-studies/uber-michelangelo/)
 
 ### Cost & Latency Optimization
-- **Model distillation**: Shopify (frontier → open-source: 96% cost reduction)
-- **Prompt compression (gisting)**: Shopify (6K → 1.5K tokens)
-- **Caching strategies**: Netflix (EVCache), Uber (Cassandra precompute)
-- **Parallel evaluation**: NarrateAI (86.8% latency reduction)
+- **Model distillation**: [Shopify](case-studies/shopify-sidekick/) (frontier → open-source: 96% cost reduction)
+- **Prompt compression (gisting)**: [Shopify](case-studies/shopify-sidekick/) (6K → 1.5K tokens, 19% TTFT reduction)
+- **Caching strategies**: [Netflix](case-studies/netflix-recommendations/) (EVCache), [Uber](case-studies/uber-michelangelo/) (Redis)
+- **Multi-tenancy**: [Uber Michelangelo](case-studies/uber-michelangelo/) (8K+ models on shared infrastructure)
 
-### Multi-Tenant & Security
-- **Defense-in-depth**: Trust Bank (Guardrails + Responsible AI Council)
-- **PII/PCI redaction**: Trust Bank, Empower (Contact Lens auto-redaction)
-- **Access control**: AstraZeneca (cybersecurity + AI governance gates)
-- **Audit trails**: Coupa (AgentCore managed layer)
-
----
-
-## 🎯 For Interview Prep
-
-This repository is designed for **Senior-to-Director AI/ML roles** at companies building production AI systems. Each case study includes:
-
-- **5–8 system design questions** with strong answers
-- **Architecture diagrams** (Mermaid) showing data flow and components
-- **Design tradeoffs** (latency vs. cost, accuracy vs. throughput, build vs. buy)
-- **Failure modes** (what can go wrong, and how they handle it)
-- **Scale considerations** (throughput, storage, compute)
-- **Build-it-yourself recipe** with minimal runnable code
-
-### Sample Interview Questions Covered
-
-> **"Design a multi-tenant RAG system where competitors cannot see each other's data."**  
-> → See: Enverus (metadata filtering), Trust Bank (defense-in-depth)
-
-> **"Your agent loops 15 times for a 3-step task. How do you debug it?"**  
-> → See: Shopify Sidekick (just-in-time instructions), Coupa Sentinel (audit trails)
-
-> **"How do you evaluate an LLM in production without ground truth?"**  
-> → See: Trust Bank (LLM-as-a-judge), Shopify (GTX), KONE (relevance checks)
-
-> **"Design a system that processes 10M documents/month with <1% error rate."**  
-> → See: Acentra Health (Textract + ML), Rocket Close (Bedrock + Textract)
-
-> **"You need 50ms p99 latency for personalized recommendations. How?"**  
-> → See: Netflix (precompute + online), Uber (Cassandra nearline)
+### Production ML Infrastructure
+- **Feature stores**: [Uber Michelangelo](case-studies/uber-michelangelo/), [Airbnb Chronon](case-studies/airbnb-chronon/), [Netflix](case-studies/netflix-recommendations/)
+- **Model serving**: [Uber](case-studies/uber-michelangelo/) (100M predictions/sec), [Netflix](case-studies/netflix-recommendations/)
+- **Shadow deployment**: [Uber](case-studies/uber-michelangelo/), [Netflix](case-studies/netflix-recommendations/)
+- **A/B testing**: All ML platforms implement rigorous A/B testing for model deployment
 
 ---
 
-## 🔬 Technical Deep Dives
+## 💼 Interview Preparation
 
-### AWS Service Mappings
+This repository is designed for **Senior to Principal AI/ML Engineer roles** at companies building production AI systems. Each case study includes **5-8 interview questions** with comprehensive answers covering architecture, tradeoffs, failure modes, and scale considerations.
 
-Every case study includes:
-- **What AWS services they used** (or would use, for non-AWS companies)
-- **Why those services** (tradeoffs vs. alternatives)
-- **How to build it** (architecture diagrams + minimal code)
+### Question Types Covered
 
-**Example: Uber Michelangelo → AWS**
-- Control plane: EKS + API Gateway + DynamoDB
-- Offline: EMR (Spark) / Glue, S3, Athena
-- Online: Lambda + API Gateway, DynamoDB + ElastiCache, Kinesis
-- Feature store: DynamoDB (online), S3 + Glue (offline)
+**System Design**:
+> *"Design a multi-tenant RAG system where competitors cannot see each other's data."*  
+> → See: [Enverus](case-studies/aws-bedrock-knowledge-bases/) (metadata filtering), [Trust Bank](case-studies/llm-evals-guardrails/) (defense-in-depth)
 
-### Key Decision Frameworks
+**Debugging & Operations**:
+> *"Your agent loops 15 times for a 3-step task. How do you debug it?"*  
+> → See: [Shopify Sidekick](case-studies/shopify-sidekick/) (just-in-time instructions), [Coupa](case-studies/aws-agentic-customer-support/) (audit trails)
 
-1. **Offline vs. Nearline vs. Online** (Netflix, Uber)
-   - Offline: batch, complex algorithms, cost-effective
-   - Nearline: event-triggered, incremental updates
-   - Online: low-latency, fresh context, expensive
+**Evaluation Without Ground Truth**:
+> *"How do you evaluate an LLM in production without ground truth?"*  
+> → See: [Trust Bank](case-studies/llm-evals-guardrails/) (LLM-as-a-judge), [Shopify](case-studies/shopify-sidekick/) (GTX), [KONE](case-studies/llm-evals-guardrails/)
 
-2. **Build vs. Buy (Managed Services)** (Enverus, Trust Bank)
-   - Bedrock Knowledge Bases vs. self-hosted vector DB
-   - Bedrock Agents vs. LangGraph / custom orchestration
-   - AWS Textract vs. open-source OCR + fine-tuned models
+**Scale & Performance**:
+> *"Design a system that processes 10M documents/month with <1% error rate."*  
+> → See: [Acentra Health](case-studies/aws-document-intelligence/) (Textract + ML)
 
-3. **Model Selection** (Shopify, Netmedias)
-   - Frontier model (Claude, GPT-4) for orchestration / planning
-   - Open-source fine-tuned for specialized tasks
-   - Language-pair-specific selection (Netmedias: 8 LLMs evaluated)
+> *"You need 50ms p99 latency for personalized recommendations. How?"*  
+> → See: [Netflix](case-studies/netflix-recommendations/) (precompute + online), [Uber](case-studies/uber-michelangelo/) (Cassandra)
 
-4. **Evaluation Strategy** (Trust Bank, Shopify, KONE)
-   - Golden sets (10–20 samples) → Validation sets (100–1K samples) → Production AB tests
-   - LLM-as-a-judge with human calibration
-   - Continuous monitoring with alerting
+**Cost Optimization**:
+> *"Your AI agent's cost is $100K/month and needs to drop to $20K/month. What do you optimize first?"*  
+> → See: [Shopify](case-studies/shopify-sidekick/) (96% cost reduction via post-training + gisting)
 
----
+### How to Use for Interview Prep
 
-## 🚀 Getting Started
-
-### Quick Start
-1. **Pick a learning path** above based on your focus area
-2. **Read 1–2 case studies** to understand the patterns
-3. **Study the system design questions** at the end of each
-4. **Try the build-it-yourself recipe** to get hands-on
-
-### For Interview Prep
-1. Read all case studies in your target domain (e.g., all RAG systems)
-2. Practice whiteboarding the architecture diagrams
-3. Prepare to discuss tradeoffs (cost, latency, accuracy)
-4. Use the interview questions to practice explaining your decisions
-
-### For Implementation
-1. Start with the simplest case study in your domain
-2. Follow the AWS service mapping and build-it-yourself recipe
-3. Adapt the architecture to your scale (the case studies note where things change at 10x, 100x scale)
-4. Implement evaluation early (see Trust Bank, Shopify, KONE patterns)
+1. **Read case studies in your target domain** (e.g., all RAG systems if interviewing for RAG-focused role)
+2. **Practice whiteboarding** the architecture diagrams on paper/whiteboard
+3. **Study the tradeoffs** discussed in each "Key Design Decisions" section
+4. **Answer the interview questions** without looking at solutions first
+5. **Compare your answers** to the provided solutions, noting gaps in your reasoning
 
 ---
 
-## 📖 Case Study Structure
+## 🔬 Technical Content
 
-Each case study follows this structure:
+### What Each Case Study Includes
 
-```markdown
-# [Company Name] – [Use Case]
+**1. Overview**: Problem statement, solution approach, scale & impact (all metrics cited)
 
-## Overview
-- Problem statement with business impact (cited)
-- Scale and metrics (cited)
-- Architecture summary
+**2. Architecture**: System diagram (Mermaid), data flow, key components
 
-## Architecture
-- System diagram (Mermaid)
-- Data flow
-- Key components
+**3. AWS Service Mappings**: What they used (or would use), why each service, tradeoffs considered
 
-## AWS Services (What They Used / What You'd Use)
-- Service-by-service breakdown
-- Why each service (tradeoffs)
+**4. Key Design Decisions**: 
+- Decision made → Tradeoffs → Why they chose X over Y
+- Each decision includes implementation details and results
 
-## Key Design Decisions
-- Decision 1: tradeoff, why they chose X over Y
-- Decision 2: ...
-
-## Scale, Cost, and Latency
-- Throughput achieved
-- Cost breakdown (where available)
+**5. Scale, Cost, and Latency**:
+- Throughput achieved (requests/sec, users, predictions)
+- Cost breakdown (where available, or estimates with assumptions clearly labeled)
 - Latency profile (p50, p99)
 
-## Failure Modes and Guardrails
+**6. Failure Modes and Guardrails**:
 - What can go wrong
 - How they handle it
-- Monitoring and alerting
+- Monitoring and alerting strategies
 
-## Evaluation Strategy
+**7. Evaluation Strategy**:
 - Offline evals (golden sets, benchmarks)
-- Online evals (AB tests, guardrails)
+- Online evals (A/B tests, guardrails)
 - Continuous monitoring
 
-## Build It Yourself
+**8. Build It Yourself**:
 - Minimal architecture diagram
 - Code sketch (Python + AWS SDK)
+- Infrastructure as Code (Terraform)
 - Key dependencies
 
-## References
-- Official AWS case study / blog
-- re:Invent talks
-- Engineering blog posts
-- Reference architectures
-(In order: watch-and-read priority)
+**9. Interview Questions (5-8)**:
+- Real interview questions with detailed answers
+- Architecture decisions, tradeoffs, debugging, scale
 
-## Interview Questions (5–8)
-1. Question → Strong answer with citations
-2. ...
-```
+**10. References**: 
+- Primary sources (AWS blogs, company engineering blogs, conference talks)
+- Listed in watch-and-read priority order
+- All metrics and claims are cited
+
+---
+
+## 🎨 Architecture Diagrams
+
+Architecture diagrams for each case study were created using [Archify](https://github.com/tt-a1i/archify), an AI-powered architecture diagramming tool. All diagrams are viewable in the `docs/` directory.
+
+**Credits**: Diagram generation and styling by [Archify](https://github.com/tt-a1i/archify)
 
 ---
 
 ## 🤝 Contributing
 
-This is a living document. If you have:
-- **Updates** to existing case studies (new metrics, evolved architecture)
+Contributions welcome! If you have:
+- **Updates** to existing case studies (new metrics, evolved architectures)
 - **New case studies** from your company (with permission to publish)
 - **Corrections** to technical details or citations
-- **Additional interview questions** from real loops
+- **Additional interview questions** from real interview loops
 
-Please open a PR! See [CONTRIBUTING.md](CONTRIBUTING.md).
+Please open a PR. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ---
 
@@ -259,7 +225,7 @@ All case studies cite public sources (AWS blogs, company engineering blogs, conf
 - **GitHub**: [@hussain-sehorewala](https://github.com/hussain-sehorewala)
 - **LinkedIn**: [hussain-sehorewala](https://www.linkedin.com/in/hussain-sehorewala/)
 
-Built as a portfolio and technical reference for Senior-to-Director AI/ML roles.
+Built as a technical portfolio and reference for Senior-to-Principal AI/ML Engineering roles.
 
 ---
 
