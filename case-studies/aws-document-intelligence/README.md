@@ -4,16 +4,17 @@
 
 **Company**: Acentra Health (healthcare claims processing)
 
-**Problem**: Manual processing of 35 million paper documents per year (medical claims, prior authorizations, eligibility forms). Average processing time: 10-15 minutes per document. Error rate: 3-5% (incorrect data extraction leads to claim denials).
+**Problem**: As a Medicare Beneficiary and Family Centered Care Quality Improvement Organization, Acentra Health extracts evidence from scanned and faxed documents for appeals and quality-of-care cases. The AWS post does not publish a 10–15 minute manual time, a 3–5 percent error rate, or a $50 million saving.
 
-**Solution**: Intelligent Document Processing (IDP) pipeline using Amazon Textract for OCR, Bedrock for entity extraction and classification, and Step Functions for orchestration. The system automatically extracts structured data from unstructured documents (PDFs, faxes, images).
+**Solution**: A serverless pipeline. Upload to Amazon S3, AWS Step Functions, AWS Lambda, Amazon Textract for text, handwriting, layout, forms, and tables, results back to S3, metadata in Amazon DynamoDB, plus keyword bookmarking. The post does not mention Amazon Bedrock [[1]](https://aws.amazon.com/blogs/publicsector/acentra-health-processes-35m-medicare-documents-50-faster-with-idp-on-aws/).
 
 **Scale & Impact**:
-- **35M documents/year** processed automatically
-- **<60 seconds** average processing time (was 10-15 minutes)
-- **<1% error rate** (was 3-5%)
-- **$50M annual savings** in manual processing costs
-- **24/7 processing** (no human shift limits)
+- Expected to process **almost 35 million pages a year** as support expands to 29 states. The unit is pages, not "35 million documents" as a separate count [[1]](https://aws.amazon.com/blogs/publicsector/acentra-health-processes-35m-medicare-documents-50-faster-with-idp-on-aws/).
+- Document processing time cut by **more than 50 percent**.
+- Costs lowered by **40 percent**.
+- Fewer manual-entry errors. No published error rate of under 1 percent, and no 60-second p95.
+
+**Key services**: Amazon Textract, Amazon S3, AWS Step Functions, AWS Lambda, Amazon DynamoDB.
 
 **Key Services**: Amazon Textract, Amazon Bedrock (Claude for entity extraction), AWS Lambda, Amazon S3, AWS Step Functions, Amazon DynamoDB
 
@@ -331,9 +332,8 @@ def process_document(bucket, key):
 
 ## References
 
-1. **[AWS Textract Documentation](https://docs.aws.amazon.com/textract/)** – OCR, tables, forms
-2. **[Acentra Health Case Study](https://aws.amazon.com/solutions/case-studies/acentra-health/)** – 35M documents/year
-3. **[IDP Best Practices](https://aws.amazon.com/solutions/implementations/document-understanding-solution/)** – AWS reference architecture
+1. **[Acentra Health IDP](https://aws.amazon.com/blogs/publicsector/acentra-health-processes-35m-medicare-documents-50-faster-with-idp-on-aws/)** – Almost 35 million pages a year, processing time down more than 50 percent, cost down 40 percent. Textract, Step Functions, Lambda, S3, DynamoDB.
+2. **[Amazon Textract](https://docs.aws.amazon.com/textract/)** – API reference for text, forms, and tables.
 
 ---
 
@@ -376,11 +376,20 @@ def process_document(bucket, key):
 
 ## Summary
 
-Acentra Health's IDP pipeline demonstrates production-scale document processing with **Amazon Textract + Bedrock**:
-- **35M documents/year** processed automatically (was manual)
-- **<60s p95 latency** (was 10-15 minutes per document)
-- **<1% error rate** (was 3-5%)
-- **$50M annual savings** in processing costs
-- **15% HITL rate** at 90% confidence threshold balances quality and cost
+Acentra Health's Medicare document pipeline:
+- **Almost 35 million pages a year**, processing time down **more than 50 percent**, cost down **40 percent** [[1]](https://aws.amazon.com/blogs/publicsector/acentra-health-processes-35m-medicare-documents-50-faster-with-idp-on-aws/).
+- Services in the post: Textract, S3, Step Functions, Lambda, DynamoDB. Bedrock is not part of this write-up's source.
+- A sub-60-second latency, a sub-1 percent error rate, a $50 million saving, and a 15 percent human-review rate are not in the post.
+
+**Key Lessons**:
+1. The volume is pages per year, and it is what the initial phase is expected to process.
+2. The published deltas are "more than 50 percent" faster and 40 percent lower cost. Do not convert those into a dollar total or a per-document second count the post does not give.
+3. Keep Textract as the extractor. Do not add Bedrock unless a source says it is in the path.
+
+## Related case studies
+
+- **[Capitec and Empower](../aws-contact-center-analytics/)** — another batch-plus-model scoring pipeline, on call transcripts.
+- **[Enverus knowledge bases](../aws-bedrock-knowledge-bases/)** — retrieval over a large document corpus, with citations.
+- **[Netmedias localization](../media-localization/)** — media files rather than faxes, with a published time cut for subtitles.
 
 This case study covers OCR, entity extraction, validation, and human-in-the-loop patterns for production IDP systems.
