@@ -194,7 +194,7 @@ This repository is designed for **Senior to Principal AI/ML Engineer roles** at 
 
 ## 🎨 Architecture Diagrams
 
-Architecture diagrams for each case study were created using [Archify](https://github.com/tt-a1i/archify), an AI-powered architecture diagramming tool. All diagrams are viewable in the `docs/` directory.
+Architecture diagrams for each case study were created using [Archify](https://github.com/tt-a1i/archify), an AI-powered architecture diagramming tool. Each case has an `architecture.html` file in its folder, for example [Netflix](case-studies/netflix-recommendations/architecture.html).
 
 **Credits**: Diagram generation and styling by [Archify](https://github.com/tt-a1i/archify)
 
@@ -222,7 +222,7 @@ All case studies cite public sources (AWS blogs, company engineering blogs, conf
 
 ## 🔗 Connect
 
-- **GitHub**: [@hussain-sehorewala](https://github.com/hussain-sehorewala)
+- **GitHub**: [@hussi9](https://github.com/hussi9)
 - **LinkedIn**: [hussain-sehorewala](https://www.linkedin.com/in/hussain-sehorewala/)
 
 Built as a technical portfolio and reference for Senior-to-Principal AI/ML Engineering roles.
