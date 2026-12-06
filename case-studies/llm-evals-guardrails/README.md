@@ -2,33 +2,21 @@
 
 ## Overview
 
-Trust Bank (Singapore) and KONE (Finland) built production LLM systems with comprehensive evaluation frameworks and multi-layered guardrails, achieving **52% AI resolution rate** (Trust Bank) and **98% accuracy** (KONE) through continuous monitoring, LLM-as-a-judge evaluation, and defense-in-depth safety controls.
+Trust Bank (Singapore) and KONE built production assistants on Amazon Bedrock. Trust Bank's published result is a chatbot resolution rate. KONE's published results are about technician adoption and help-desk load, not a 98 percent accuracy score.
 
-**Problem**: Deploying LLMs in regulated industries (banking, industrial safety) requires:
-- **Accuracy verification** without ground truth (can't manually label millions of customer queries)
-- **Safety guardrails** to prevent toxic output, PII leakage, prompt injection
-- **Continuous monitoring** to catch model drift, edge cases, adversarial inputs
-- **Regulatory compliance** (MAS banking regulations, industrial safety standards)
-- **Explainability** for human oversight and audit trails
+**Trust Bank** [[1]](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/):
+- Grew to **over one million customers** in just over two years.
+- From February through September 2026, monthly AI resolution was **more than 52 percent** of customer queries, without a human. The top contact type exceeded **80 percent**.
+- Stack in the case study: API Gateway, a containerized agent on Amazon EKS, Amazon Bedrock, RAG with **Amazon Aurora** as the vector store, Bedrock Guardrails (denied topics, content filters, prompt-injection protection, PII and PCI redaction).
+- Evaluation: thousands of test samples, an LLM-as-a-judge, human labels for ground truth, regression tests, and review of flagged live chats. The case study does not publish Cohen's kappa, a "zero PII leaks" count, or "260,000 queries."
 
-**Solution**: Multi-layer evaluation + guardrails architecture:
-1. **Pre-deployment**: Golden sets (100-1K samples), LLM-as-a-judge, human review
-2. **Runtime**: Bedrock Guardrails (content filtering, PII redaction, prompt injection detection)
-3. **Post-deployment**: A/B testing, user feedback, continuous monitoring, model drift detection
+**KONE** (do not cite a 98 percent accuracy; that figure is not in the sources below):
+- Technician Assistant is available to **15,000** technicians [[3]](https://www.kone.com/global/en/newsroom/stories/technician-assistant-ai-elevator-maintenance.html).
+- An AWS video states roughly **30,000** technical help-desk calls a month, and that at least half are easily solved by the generative assistant, using Claude models on Bedrock including Claude 3.5 [[4]](https://www.youtube.com/watch?v=oTTW_gOgwHA).
+- Singapore's Building and Construction Authority reported a **nearly 30 percent** reduction in cases escalated to the technical help desk in early results there [[5]](https://www1.bca.gov.sg/resources/newsroom/lift-and-escalator-industry-sees-growth-in-younger-workforce-and-rising-median-wages/).
+- A re:Invent session describes Bedrock Guardrails, including a relevance check, on this assistant. It does not publish an accuracy percentage [[6]](https://www.youtube.com/watch?v=7lZ5C-7AKww).
 
-**Scale & Impact**:
-
-**Trust Bank**:
-- **52% AI resolution rate** for customer support queries [[1]](https://aws.amazon.com/bedrock/customers/)
-- **1M+ customers** served
-- **Zero PII leaks** in production (Bedrock Guardrails auto-redaction)
-- **Defense-in-depth**: Guardrails + Responsible AI Council review
-
-**KONE**:
-- **98% accuracy** on equipment maintenance queries [[2]](https://aws.amazon.com/bedrock/)
-- **1M+ elevators and escalators** supported
-- **Sub-3-second response time** (p99)
-- **Relevance checks** without ground truth (LLM-as-a-judge)
+**Key services**: Amazon Bedrock, Bedrock Guardrails, Amazon EKS, Amazon API Gateway, Amazon Aurora (Trust Bank). KONE's public write-ups name Bedrock and Claude, not a sub-3-second p99.
 
 **Key Services**: Amazon Bedrock Guardrails, Bedrock Knowledge Bases, Amazon CloudWatch, AWS Lambda, Amazon S3, DynamoDB
 
@@ -643,10 +631,11 @@ if __name__ == "__main__":
 
 ## References
 
-1. **[AWS Blog: Trust Bank Achieves 52% AI Resolution Rate](https://aws.amazon.com/bedrock/customers/)** – Trust Bank case study
-2. **[AWS Blog: KONE Achieves 98% Accuracy with Bedrock](https://aws.amazon.com/bedrock/)** – KONE case study
-3. **[Amazon Bedrock Guardrails Documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)** – Official guardrails guide
-4. **[LLM-as-a-Judge Research (Anthropic)](https://www.anthropic.com/news/constitutional-ai-harmlessness-from-ai-feedback)** – Constitutional AI paper
+1. **[Trust Bank and Amazon Bedrock](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/)** – More than 52 percent of queries resolved by the chatbot (February–September 2026). Top contact type over 80 percent. Aurora as the vector store. Guardrails and an LLM-as-a-judge.
+2. **[KONE Technician Assistant](https://www.kone.com/global/en/newsroom/stories/technician-assistant-ai-elevator-maintenance.html)** – Available to 15,000 technicians. No accuracy percentage.
+3. **[KONE on Amazon Bedrock (AWS video)](https://www.youtube.com/watch?v=oTTW_gOgwHA)** – About 30,000 help-desk calls a month; at least half easily handled by the assistant. Claude on Bedrock.
+4. **[Singapore BCA note on KONE](https://www1.bca.gov.sg/resources/newsroom/lift-and-escalator-industry-sees-growth-in-younger-workforce-and-rising-median-wages/)** – Nearly 30 percent fewer escalations to the technical help desk in early Singapore results.
+5. **[Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)** – Product reference. Not the source of a 98 percent KONE accuracy figure. That figure is removed.
 
 ---
 
@@ -828,7 +817,7 @@ IF drift detected:
 - **Response**: Pinned model to v2, filed feedback with AWS
 - **Resolution**: 48 hours (scores returned to 8.5)
 
-**Result**: Trust Bank detects and resolves 3 drift events in 6 months (all <48 hours resolution time).
+**Result**: Trust Bank says flagged live chats are added to the quality set and that this loop drove the resolution rate. It does not publish "3 drift events in 6 months" or a 48-hour clock [[1]](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/).
 
 **Cite**: Trust Bank (model drift detection), KONE (continuous monitoring), Coupa (prompt versioning + rollback).
 
@@ -836,12 +825,20 @@ IF drift detected:
 
 ## Summary
 
-Trust Bank and KONE demonstrate production LLM evaluation and guardrails with:
-- **52% AI resolution rate** (Trust Bank), **98% accuracy** (KONE)
-- **Multi-layer evaluation**: Golden sets, LLM-as-a-judge, user feedback, A/B testing, continuous monitoring
-- **Defense-in-depth guardrails**: Content filters, PII redaction, prompt injection detection, grounding checks
-- **Zero PII leaks, zero unsafe operations** in 1+ year of production
-- **Drift detection and resolution** (<48 hours) through continuous monitoring
+Trust Bank and KONE, with only the figures their sources publish:
+- **Trust Bank**: more than **52 percent** of customer queries resolved by the chatbot from February through September 2026. Top contact type over **80 percent**. Over **one million** customers. LLM-as-a-judge plus human ground truth. Guardrails include PII and PCI redaction. No published "zero leaks" count and no Cohen's kappa [[1]](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/).
+- **KONE**: Technician Assistant for **15,000** technicians. About **30,000** help-desk calls a month, at least half easily handled by the assistant. Nearly **30 percent** fewer escalations in early Singapore results. No published 98 percent accuracy and no sub-3-second p99 [[3]](https://www.kone.com/global/en/newsroom/stories/technician-assistant-ai-elevator-maintenance.html) [[4]](https://www.youtube.com/watch?v=oTTW_gOgwHA) [[5]](https://www1.bca.gov.sg/resources/newsroom/lift-and-escalator-industry-sees-growth-in-younger-workforce-and-rising-median-wages/).
+
+**Key Lessons**:
+1. Trust Bank's 52 percent is a monthly resolution rate over a named period, not a single launch-day number.
+2. KONE's public numbers are adoption, call volume, and escalation reduction. Do not invent an accuracy percentage.
+3. Cohen's kappa 0.61 in this repository is Shopify Sidekick's judge, not Trust Bank's.
+
+## Related case studies
+
+- **[Shopify Sidekick](../shopify-sidekick/)** — the judge with a published Cohen's kappa (0.61 vs 0.69 human).
+- **[Capitec and Empower](../aws-contact-center-analytics/)** — call scoring, where Trust Bank's 52 percent does not belong.
+- **[Coupa and Cox agents](../aws-agentic-customer-support/)** — agents that act, with their own published resolution rates.
 
 **Key Lessons**:
 1. Golden set (100-1K samples) + LLM-as-a-judge (90% correlation with humans) enables scalable evaluation.
