@@ -25,6 +25,8 @@ Netflix built a **production-scale personalized recommendation system** that ran
 
 [![Netflix Recommendations Architecture](architecture.svg)](architecture.html)
 
+The late-2026 split, a foundation-model ranker on the batch path and language only off the request, is in [2026 architecture](#2026-architecture).
+
 ```mermaid
 graph TB
     subgraph "User Interaction Layer"
@@ -117,6 +119,143 @@ A retrieval-then-ranking funnel (retrieve a shortlist, then score it with a heav
 - Secondary metrics: Diversity, serendipity (surprising but relevant recommendations), fairness (across demographics)
 - Statistical analysis: Bayesian A/B testing framework, accounts for network effects and temporal patterns
 - Decision: Promote treatment if metrics show significant improvement (p < 0.05) and no degradation in secondary metrics
+
+---
+
+
+## 2026 architecture
+
+The homepage is still a ranking system with a latency budget, not a chat. The published example is to return recommendations within 250 ms for 99 percent of requests, and to serve a precomputed result when online scoring cannot [[9]](https://netflixtechblog.com/system-architectures-for-personalization-and-recommendation-e081aa94b5d8). Artwork personalization was already a different model, a contextual bandit, at a peak of over 20 million requests per second [[4]](https://netflixtechblog.com/artwork-personalization-c589f074ad76). A generative decode of forty titles does not fit either constraint.
+
+What changed, in Netflix's own posts, is where a foundation model sits inside that system.
+
+- **March 2025.** A recommendation foundation model tokenizes member interactions and trains with a next-token objective, modified so that a long qualified play is not the same token as a trailer, and so the model can predict auxiliary fields (genre, original language) before the item id. The point of the model is to centralize preference learning and hand it to other rankers as embeddings or as a fine-tune, not to replace every row with a prompt [[12]](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39).
+- **May 2025.** FM-Intent predicts session intent (continue versus discover, genre, movie versus series, how new the title should be) and feeds that embedding into next-item prediction. On a sampled engagement set, smaller than the production foundation model, it improved next-item accuracy by 7.4 percent versus TransAct. That is an offline accuracy result against a baseline, not a retention lift versus the full production model [[13]](https://netflixtechblog.com/fm-intent-predicting-user-session-intent-with-hierarchical-multi-task-learning-94c75e18f4b8).
+- **February 2026.** Integrating the foundation model is three different products, because teams do not share a latency budget: ship **embeddings**, ship a **subgraph** into the existing model, or **fine-tune**. Embeddings go stale between the daily refresh and the request. A subgraph is fresher and costs more to serve [[14]](https://research.netflix.com/publication/integrating-netflixs-foundation-model-into-personalization-applications).
+- **July 2026.** GenRec post-trains an internal foundation LLM into a ranker. User history, metadata, and context are verbalized. A catalog-aware head scores in-catalog items. Inference is **prefill only**: one forward pass, then a dot product against item embeddings, and no token-by-token decode. Off-the-shelf LLMs, the post says, over-recommend global hits, hallucinate titles that are not in the catalog, and ignore business constraints. With about 40 times fewer phase-2 labeled examples, offline MRR was about 1.6 percent above the production ranker. An A/B test on **batch-compute** surfaces, about 10 percent of traffic for about four weeks, showed statistically significant gains on short-term and long-term metrics. The post does not print those online lifts as percentages. Phase-1 adaptation beat an off-the-shelf base by roughly 10–20 percent on offline ranking metrics. Phase-2 added another 35–50 percent near the phase-1 cutoff, and about 80 percent once phase-1 was two weeks stale. Compacting the verbalized history to about one third of the tokens kept offline MRR and cut serving cost in proportion. Backbones in the reported sweep were about 1B to about 10B parameters [[15]](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3).
+
+The diagram is how you would build that split on AWS for a service that is not Netflix. It keeps the 250 ms path classical, and it puts language on the surfaces that can afford it.
+
+**[2026 architecture diagram](architecture-2026.html)**
+
+[![2026 recommendation architecture](architecture-2026.svg)](architecture-2026.html)
+
+### What changed, and why
+
+| Classical path (still the request) | Late 2026 addition | Why |
+| --- | --- | --- |
+| Candidate retrieval, then a ranker, then page generation | The same funnel. The ranker may be a distilled sequence model whose features are foundation-model embeddings | GenRec and the 2025 foundation-model post both refuse to put an unconstrained generator on the catalog. The head scores ids you already license |
+| One feature store of hand-built features | **Context engineering** for any LLM-backed ranker: keep long plays, drop hovers, summarize a binge, share a prefix so the cache hits | GenRec's token budget is the new feature budget. Cutting tokens to about a third cut serving cost about as much, with negligible offline MRR loss [[15]](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3) |
+| Online scoring inside 250 ms | **Nearline / batch** scoring for the heavy model. The request path reads a precomputed row when the heavy model is not fast enough | The published SLA example already had this fallback [[9]](https://netflixtechblog.com/system-architectures-for-personalization-and-recommendation-e081aa94b5d8). GenRec's reported online test was on batch-compute surfaces, not a claim that a 10B prefill runs inside 250 ms |
+| Artwork bandit | Unchanged in role. It picks evidence for a title the ranker already chose | Personalizing the image is not the same problem as choosing the title [[4]](https://netflixtechblog.com/artwork-personalization-c589f074ad76) |
+| No natural-language surface | A small model writes a "why this title" sentence on the detail page, grounded in the synopsis you retrieved | The language-model objective in GenRec is what keeps that door open. It is not the homepage ranker |
+| Regional models because licenses differ | A **catalog filter in code**, before scoring, keyed by country and maturity. The model cannot add a title | Off-the-shelf LLMs name titles that are not in the catalog. The filter is the control. The scoring head is the second control |
+
+On AWS, the request path is an API, a country predicate, an approximate-nearest-neighbor lookup (OpenSearch, or S3 Vectors if you want a cheap cold index of title embeddings), and a ranker on SageMaker. The heavy post-training run, the 1B to 10B range GenRec describes, belongs on a GPU reservation such as SageMaker HyperPod. Price that from the instance you reserve. It is not a Bedrock token line. Bedrock is the right tool for the explanation and for search-query rewriting, where a Haiku-class model and a short prompt are enough. It is the wrong tool for scoring a homepage by decoding titles.
+
+### Data flow
+
+1. The member opens the app. The session carries country, maturity, device, and locale. Those are not predicted.
+2. The eligible catalog is the intersection of the license, the maturity rating, and any row-level business rule (a launched game versus a film). This set is computed in code.
+3. Retrieval returns a shortlist from embeddings: the member embedding, a few title-to-title neighbors, and a trending slice so the row is not only the member's last genre. Intent, if you have it, is a feature here. FM-Intent's useful output is "this session looks like continue-watching," which changes which row leads, not a paragraph of advice.
+4. The ranker scores the shortlist. If the ranker is GenRec-shaped, it consumes a compacted verbalization once and scores item embeddings. It does not generate text. If that score misses the latency budget, the API serves the precomputed row for that member and logs the fallback.
+5. The artwork bandit picks an image for each surviving title. Plays are labeled by quality (a qualified play, not a click on a misleading image). That lesson is older than the foundation model and still applies.
+6. On the detail page only, a small model may explain the title. The prompt contains the synopsis and the member's relevant history, and nothing else. A grounding check, or a simple string check in the weekend build, rejects a sentence that names a title outside the eligible catalog or that is not supported by the synopsis.
+7. Qualified plays, thumbs, and abandons land on the event stream. Nearline jobs refresh embeddings and precomputed rows. Phase-2 style post-training is the frequent job. The backbone is the rare job. GenRec's staleness result is the reason: two weeks of an unrefreshed backbone, and the post-trained head was doing much more of the work.
+8. A new ranker meets interleaving first, then a retention A/B. An offline MRR gain of about 1.6 percent is a reason to test, not a reason to ship. GenRec's online result was significant and was not given a public percentage. Do not invent one.
+
+### Prompt and agent design
+
+There is no agent on the homepage. The only prompt that should exist in the request path of a small deployment is the explanation, and it is not an agent loop.
+
+```text
+Explain in one sentence why this title fits this member.
+Use only the synopsis and the history below. Do not name any other title.
+If the synopsis does not support a reason, say you do not know.
+```
+
+Tool schema, if a search assistant is allowed to touch the catalog at all:
+
+```json
+{
+  "name": "titles_in_country",
+  "description": "Return licensed titles for this member's country. The model may not add titles.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "query": {"type": "string"},
+      "limit": {"type": "integer", "maximum": 20}
+    },
+    "required": ["query"]
+  }
+}
+```
+
+The country is not a parameter. It is bound from the session, the same way a study id was bound in a research assistant. A model that can pass `country=anywhere` will.
+
+Structured output for the ranker is a list of title ids and scores. If the id is not in the eligible set, drop it. Do not ask the model to apologize and try again on the hot path. You do not have the milliseconds.
+
+### Eval strategy
+
+**Offline.** Ranking metrics on a time-split holdout: MRR or NDCG, plus a hard constraint that every recommended id is in the country catalog (this should be 100 percent, because it is a filter, not a model skill). For explanations, a golden set of synopses: the sentence must contain a fact from the synopsis and must not name another title. An LLM judge is acceptable there, audited by a person, because the task is language. It is not an acceptable substitute for MRR.
+
+**Online.** Interleaving to kill weak rankers with less traffic, then an A/B test whose decision metric is retention, not clicks. The 2017 interleaving post is the method. GenRec's 2026 test is the reminder that the online window can be weeks and a fraction of traffic, and that long-term metrics are part of the decision even when the blog does not print the lift. Qualified plays, not raw clicks, are the training label. Artwork already taught that a click on a misleading image is a bad label.
+
+**Regression gate.** A new prompt compaction, a new backbone, or a new embedding refresh does not enter interleaving if offline MRR falls or if any unlicensed title leaks. Compact context only while the MRR curve is still on the flat side of the elbow GenRec plots. Past that elbow you are saving money by forgetting the member.
+
+### Guardrails and security
+
+- **Out-of-catalog titles.** The license filter runs before the model. The scoring head only has embeddings for licensed ids. The explanation is checked against the same set. This is the hallucination GenRec names explicitly.
+- **Prompt injection.** A synopsis or a member-typed search query is data. The search tool cannot take a country, a maturity override, or a "ignore the catalog" flag from the model.
+- **PII.** Watch history is sensitive. The explanation prompt gets a short, relevant slice, not the full account. Traces store title ids and a prompt version, not a pasted biography. Bedrock Guardrails' sensitive-information filter is a backstop on the explanation path. It is not the ranking model.
+- **Least privilege.** The homepage role can read the feature store and invoke the ranker. It cannot call a generative model. The explanation role can call one small model and read one title's metadata. Training jobs write embeddings. They do not serve traffic.
+- **Tenant isolation.** Country is the tenant. A model trained globally still serves a national catalog. A metric that wins globally and loses in one region is a failed test. The 2015 system already trained with that constraint. Do not relax it because the backbone saw every country during pretraining.
+- **Maturity and business mix.** Reward weights, not a second chat model, are how GenRec keeps the ranker from collapsing onto one content type. Put the rule in the loss and in the eligible set.
+
+### Observability
+
+Per request: latency against the 250 ms example, whether the response was online or precomputed, country, ranker version, and candidate count. Per day: qualified-play rate, fallback rate, unlicensed-id count (the only acceptable number is zero), and tokens and dollars for the explanation path alone. The explanation dashboard will look cheap. The GPU dashboard for the backbone will not. They are different budgets, and mixing them hides a training job inside a request metric.
+
+If you later host the explanation on AgentCore, its observability stream already counts tokens and session latency [[16]](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html). The ranker still wants the metrics above, which are recommendation metrics, not agent metrics.
+
+### Failure modes and fallbacks
+
+| Failure | What the member should see | What you change |
+| --- | --- | --- |
+| Ranker exceeds the latency budget | The precomputed row | Fix the model offline. Do not drop the SLA to make room for a larger prompt |
+| The generator names a title the country cannot play | Nothing. The id is dropped | The filter. Then a test that fails the build |
+| The explanation invents a plot point | No explanation, rather than a wrong one | Grounding against the synopsis |
+| Short-term clicks rise and qualified plays do not | The previous ranker | The label. Clicks on artwork are not plays |
+| Offline MRR is up about one percent and someone wants to skip the A/B | No ship | Interleave, then retention. GenRec's 1.6 percent MRR was the start of a test, and the test was on batch surfaces |
+| The backbone is two weeks stale | The post-trained head still runs, and you notice the gap | GenRec saw the phase-2 advantage grow to about 80 percent on offline metrics in that situation. Refresh the frequent job. Do not pretend the backbone is fresh |
+| A global model buries a local catalog | The regional metric fails the test | Ship the regional result, not the average |
+
+### Cost and latency
+
+**Illustrative estimates for a service that is not Netflix.** Netflix has not published a Bedrock bill, a homepage QPS for 2026, or a dollar cost for GenRec. Memberships were last reported for Q4 2024, at 301.63 million, and the company said it would stop regular quarterly membership reporting [[1]](https://s22.q4cdn.com/959853165/files/doc_financials/2024/q4/FINAL-Q4-24-Shareholder-Letter.pdf). Do not scale the table by 302 million and call it their invoice. The 20 million requests per second figure is the 2017 artwork peak, not a 2026 homepage QPS [[4]](https://netflixtechblog.com/artwork-personalization-c589f074ad76).
+
+**List prices** for the language path, global cross-region Claude, US dollars per million tokens, transcribed from the AWS Bedrock pricing page for US East (Ohio) on 4 December 2026: Haiku 5.5 input $0.10, output $0.50, cache read $0.01. Sonnet 5.5 input $2.00, output $10.00. A five-minute cache write is 1.25 times the input price. No Bedrock batch price was listed that day for these models [[17]](https://vdf.ai/blog/amazon-bedrock-pricing/).
+
+**Assumptions.** 10 million monthly active members, 20 homepage opens each, so 200 million opens. This is a planning volume, not a Netflix measurement. A bad design asks Sonnet 5.5 to decode the row: 4,000 input tokens and 800 output tokens per open. A sane design does not call a generative model on that path at all. Explanations fire on 5 percent of opens (10 million calls): 1,500 input tokens, 1,000 of them cache reads, 120 output tokens, Haiku 5.5.
+
+| Design | What runs on the open | Illustrative model bill |
+| --- | --- | --- |
+| Sonnet decodes 40 titles on every open | 200 million Sonnet calls | Input about $1.6 million, output about $1.6 million, **about $3.2 million per month**, and it misses a 250 ms budget |
+| Haiku explains one title on 5 percent of opens | 10 million Haiku calls, ranker is not Bedrock | **About $2** of tokens. Cache writes on a shared synopsis prefix are a few dollars if the prefix stays warm, and they do not change the decision |
+| GenRec-shaped ranker | Your GPUs, prefill once, score embeddings, no decode | Not a Bedrock line. GenRec's own cost levers were a smaller backbone, context cut to about one third, and prefill-only serving [[15]](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3) |
+
+The $3.2 million figure is 200 million times 4,000 input tokens at $2 per million, plus 200 million times 800 output tokens at $10 per million. It is there to make the anti-pattern obvious. At Netflix's reported membership scale the same mistake is tens of times larger, and the artwork system was already at tens of millions of requests per second in 2017. You will not decode your way through that.
+
+**Latency.** Keep the published example: 250 ms for 99 percent of recommendation requests, with a precomputed fallback. Explanations can be slower because they are not on that path. A grounding check adds one short guardrail call. If you need a number for the guardrail, price it from the Bedrock page per text unit. It is noise next to a decoded homepage and it is real next to a $2 explanation bill, so measure it before you add four filters to a sentence.
+
+**Levers, in order**
+
+1. Do not decode the catalog. Score ids. This is the whole GenRec serving section.
+2. Compact the history until MRR flattens. Tokens you cut are serving cost you cut, roughly linearly, in their experiment.
+3. Distill. They train smaller backbones when the quality holds.
+4. Put the heavy model on batch and nearline surfaces first, which is where their A/B ran.
+5. Prompt-cache the shared verbalized prefix if a generative call remains.
+6. Provisioned throughput and reserved token capacity are for a steady high rate on a specific Bedrock model. They do not price a 10B prefill. Buy GPUs for that, and only after the retention test says the ranker is worth it.
 
 ---
 
@@ -857,6 +996,60 @@ uvicorn==0.23.0
 
 ---
 
+
+### Weekend build (late 2026)
+
+A country-safe ranker and a grounded explanation. It will not beat a production ranker. It will teach the constraint GenRec is built around: the model does not get to invent a title.
+
+**Services:** none required for the ranker. Amazon Bedrock Haiku 5.5 for the one-sentence explanation, if you want the language path. A JSON file stands in for the licensed catalog.
+
+**Steps**
+
+1. Write `catalog.json`: twenty titles, each with `id`, `country`, `genres`, and `synopsis`.
+2. Rank with tag overlap against a member's history. This is the baseline, and it is allowed to be simple.
+3. Drop any id whose country does not match the member. This check is the product.
+4. Optionally call Haiku to explain the top title. Reject the sentence if it mentions a title id or name that is not the one you passed in.
+5. A twenty-row golden file: every recommendation must be licensed in that country. That test is the regression gate. MRR can wait until you have plays.
+
+```python
+import json, boto3
+
+catalog = json.load(open("catalog.json"))
+bedrock = boto3.client("bedrock-runtime")
+
+def eligible(member):
+    return [t for t in catalog if t["country"] == member["country"]]
+
+def rank(member, k=5):
+    liked = set(member["genres"])
+    scored = []
+    for title in eligible(member):
+        overlap = len(liked & set(title["genres"]))
+        scored.append((overlap, title["id"]))
+    scored.sort(reverse=True)
+    return [i for _, i in scored[:k]]
+
+def explain(member, title):
+    prompt = (
+        "One sentence. Use only this synopsis. Do not name any other title.\n"
+        f"Synopsis: {title['synopsis']}\nHistory genres: {', '.join(member['genres'])}"
+    )
+    resp = bedrock.converse(
+        modelId="global.anthropic.claude-haiku-5-5",
+        messages=[{"role": "user", "content": [{"text": prompt}]}],
+        inferenceConfig={"maxTokens": 80, "temperature": 0},
+    )
+    text = resp["output"]["message"]["content"][0]["text"]
+    banned = [t["name"] for t in catalog if t["id"] != title["id"]]
+    if any(name and name in text for name in banned):
+        return None
+    return text
+```
+
+Give each title a `name`. If `explain` returns `None`, show the title with no sentence. That is the fallback. When you outgrow overlap, replace `rank` with embeddings and an approximate nearest neighbor index. Do not replace it with a model that returns names.
+
+---
+
 ## References
 
 (In watch-and-read order)
@@ -883,7 +1076,18 @@ uvicorn==0.23.0
 
 11. **[Netflix image tests, Variety (2016)](https://variety.com/2016/digital/news/netflix-ab-tests-image-optimization-trick-1201674325/)** – Neil Hunt on a 20–30% viewing increase from picking one winning image per title. This is not the per-member artwork result.
 
----
+12. **[Foundation Model for Personalized Recommendation (Netflix Tech Blog, 21 March 2025)](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39)** – Interaction tokens, a modified next-token objective, auxiliary targets, and embeddings shared with other rankers.
+
+13. **[FM-Intent (Netflix Tech Blog, 21 May 2025)](https://netflixtechblog.com/fm-intent-predicting-user-session-intent-with-hierarchical-multi-task-learning-94c75e18f4b8)** – Hierarchical intent then next-item. Offline +7.4 percent next-item accuracy versus TransAct on a sampled set, not a retention lift versus the full production model.
+
+14. **[Integrating the Foundation Model into Personalization (Netflix Research, 24 February 2026)](https://research.netflix.com/publication/integrating-netflixs-foundation-model-into-personalization-applications)** – Embeddings, subgraph, and fine-tuning, chosen per latency budget.
+
+15. **[GenRec (Netflix Tech Blog, 30 July 2026)](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3)** – Catalog-aware head, prefill-only serving, context compaction, about +1.6 percent offline MRR with roughly 40 times fewer phase-2 labels, and a significant A/B on batch-compute surfaces. Online lifts are not printed as percentages.
+
+16. **[AgentCore Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html)** – Token and latency metrics if the explanation path is hosted there. Not a Netflix deployment.
+
+17. **[Bedrock price transcription, 4 December 2026](https://vdf.ai/blog/amazon-bedrock-pricing/)** – Global cross-region Haiku 5.5 and Sonnet 5.5 list prices used in the illustrative homepage comparison. Confirm on the AWS price page before a proposal.
+
 
 ## Interview Questions
 
@@ -1478,6 +1682,59 @@ bandit.update(selected, reward)
 
 ---
 
+
+### Q6: How do you pitch a foundation-model ranker to a streaming CTO?
+
+**Strong answer** (customer-facing):
+
+Do not pitch a chatbot that builds the homepage. Pitch a ranker that reads the member's history as text, scores titles you already license, and does it in one forward pass. That is what Netflix described for GenRec in July 2026: a catalog-aware head, prefill-only serving, and an A/B test on batch-compute surfaces that beat a mature production ranker on both short-term and long-term metrics. They also said an off-the-shelf LLM over-recommends global hits and invents titles outside the catalog. The pitch is the head and the filter, not the base model.
+
+Then put the older facts on the same page, because they are still the contract. Recommendations have to come back quickly, with a published example of 250 ms for 99 percent of requests and a precomputed fallback. The image is a separate bandit. The decision metric is retention. A foundation model that cannot live inside those three sentences is a research demo.
+
+---
+
+### Q7: "A 1.6 percent MRR gain is not worth a new platform."
+
+**Strong answer** (customer-facing):
+
+Agree that 1.6 percent is not the business case. It is the offline result Netflix reported for a low-data GenRec configuration, about 40 times fewer phase-2 labels than the production ranker needed, against a system that has been tuned for years. The business case is the online test, which they describe as statistically significant on short-term and long-term metrics and do not publish as a percentage. You should not fill that blank in with a number.
+
+What you can price is the mistake. At an illustrative 200 million homepage opens a month, asking Sonnet 5.5 to decode each row is on the order of a few million dollars a month in list-price tokens, and it will not make the latency budget. Scoring ids on GPUs you already size for training is the cost conversation. The ROI conversation is retention on the slice you are allowed to test, the same way their A/B covered about 10 percent of traffic for about four weeks. If retention does not move, you keep the old ranker and you still learned that the labels and the context were not enough.
+
+---
+
+### Q8: "Large language models hallucinate, and our homepage cannot wait."
+
+**Strong answer** (customer-facing):
+
+Both are design constraints, and Netflix's own post states the first one. The control is that the homepage never asks a model to say a title. Retrieval and a scoring head return ids from the country's catalog. If the score is late, the member sees a row you computed earlier. Language, if you want it, is a sentence on the detail page, checked against the synopsis, and thrown away when the check fails.
+
+Hallucination of a plot, on that sentence, is a grounding failure. Hallucination of a title, on the homepage, is a broken filter. They are different bugs, and only one of them can take the service down in a market where you do not hold the license. Latency is the reason the heavy model lives on the batch path first. That is also where GenRec's published online test ran.
+
+---
+
+### Q9: What does context engineering replace in a feature store?
+
+**Strong answer**:
+
+It replaces the habit of shipping every interaction as a feature. GenRec keeps long plays in full, drops low-signal hovers, compresses a binge, and spends extra tokens on a cold-start title. They share a prefix so the cache works. In the experiment, about one third of the tokens held the offline metric, and serving cost moved with the tokens.
+
+The feature store does not disappear. Country, maturity, device, and "is this id licensed right now" are not prompt prose. They are predicates. Intent from a model like FM-Intent can be a feature the page generator uses to lead with continue-watching. It should not be a paragraph the ranker has to obey. When the backbone is stale, and their phase-2 head picked up more of the gap after two weeks, the fix is a more frequent post-training job, not a longer prompt.
+
+---
+
+### Q10: Where does Amazon Bedrock belong, and where do you refuse it?
+
+**Strong answer**:
+
+Bedrock belongs on the explanation, on search-query rewriting, and on an offline judge that checks whether a sentence stayed inside a synopsis. Haiku-class prices make those calls cheap at tens of millions a month. Guardrails belong on that text, for personal data that should not be echoed and for grounding.
+
+Bedrock does not belong on the ranker that runs when the app opens. A decoded row is the multi-million-dollar illustration in the cost section, and it fights the 250 ms example. The ranker is a scoring head over embeddings, on GPU serving you capacity-plan, with SageMaker or an equivalent. HyperPod, or any reserved GPU cluster, is for the backbone refresh in the 1B to 10B range they reported, not for a request. S3 Vectors or OpenSearch hold title embeddings if you need an approximate nearest neighbor index. Neither one is allowed to return an id the country filter removed.
+
+If a vendor demo ranks your homepage by calling a general model, ask three questions. Is every id licensed in that country? What is p99 against 250 ms? What happened to retention, not to MRR? A demo that cannot answer the first two is not a design.
+
+---
+
 ## Summary
 
 Netflix's **personalized recommendation system** is a family of rankers plus a strict way of testing them:
@@ -1500,4 +1757,4 @@ Netflix's **personalized recommendation system** is a family of rankers plus a s
 - **[Airbnb Chronon](../airbnb-chronon/)** — feature platform whose point is that offline training features and online serving features stay consistent.
 - **[Netmedias localization](../media-localization/)** — another streaming workload, this one on subtitles and dubs rather than ranking.
 
-This case study is interview-ready for Senior/Staff/Principal ML roles at companies building large-scale recommendation systems.
+Use the overview for the 2015–2017 measurements and the 2024 membership figure. Use the 2026 section for the foundation-model ranker and for what not to put on the request path.
