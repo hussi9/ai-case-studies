@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "92da8de4-1414-4c46-bb33-5aa4a6a0a6cf",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/agent/repos/ai-case-studies/.archify/support-2026-20261206/candidate.json",
+  "output": "/agent/repos/ai-case-studies/case-studies/aws-agentic-customer-support/architecture-2026.html",
+  "specification": {
+    "sha256": "1da54d54a25524fa44d35940514da82e7baad233603e6cc0ffad0aca8b99255e",
+    "bytes": 4747
+  },
+  "artifact": {
+    "sha256": "dba8b71c243c5cadd7de1b4769069560095a23293bb62b6f91fbbc8f5c055682",
+    "bytes": 947578
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/agent/repos/ai-case-studies/.archify/idp-2026-20261206/candidate.json",
+    "sha256": "1b960e76cd28b1bdbdd2ea41b4a35f7e6c83e9bf7a40499e7e8ee756e6c9acfa",
+    "bytes": 3341
+  },
+  "artifact": {
+    "path": "/agent/repos/ai-case-studies/case-studies/aws-document-intelligence/architecture-2026.html",
+    "sha256": "7792af2fdbb4878be9df3cbfc099229335be70b0be4323008fb2c95122bf1ceb",
+    "bytes": 939310
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/agent/repos/ai-case-studies/case-studies/aws-document-intelligence/architecture-2026.review-1/architecture-2026.finalize.json",
+    "summaryReceipt": "/agent/repos/ai-case-studies/case-studies/aws-document-intelligence/architecture-2026.review-1/architecture-2026.finalize-summary.json",
+    "browserCheckReceipt": "/agent/repos/ai-case-studies/case-studies/aws-document-intelligence/architecture-2026.review-1/architecture-2026.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T17:40:52.283Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2706,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
