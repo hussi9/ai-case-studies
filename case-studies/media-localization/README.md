@@ -2,22 +2,16 @@
 
 ## Overview
 
-Netmedias built **Dramaze**, a production-scale AI localization platform serving 2,400+ episodes across 9 languages for Korean drama streaming services. The platform automates subtitle generation, translation, and synchronization, reducing localization time from 2-3 weeks per episode to under 24 hours while maintaining broadcast-quality accuracy.
+Netmedias launched **Dramaze**, a short-form drama streaming service, on AWS. Subtitles and posters are generated with Amazon Bedrock. The older machine-learning blog URL in a previous draft of this file does not resolve to the case study.
 
-**Problem**: Streaming platforms needed to localize thousands of hours of Korean drama content for international audiences. Manual subtitle creation involved:
-- **15-20 hours per episode** for professional translators to transcribe, translate, and time-sync
-- **$2,000-$3,000 per episode** in translation costs
-- **2-3 week turnaround** limiting ability to do same-day global releases
-- **Quality inconsistency** across translators for character names, terminology, and cultural references
+**Published results**:
+- Launch in **under three months**, early 2026, with **more than 2,400** episodes. A media blog adds a plan to reach **9,600** videos over 12 months, subtitles in **nine languages**, and a team of **three** developers [[1]](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/) [[2]](https://aws.amazon.com/blogs/media/how-aws-powers-dramaze-ai-enhanced-streaming-platform/).
+- Subtitle preparation time down by an **estimated 95 percent** (days rather than months in the case study). The media blog's concrete pair is **11 hours down to 30 minutes** for 70 episodes whose combined runtime is 4 hours [[2]](https://aws.amazon.com/blogs/media/how-aws-powers-dramaze-ai-enhanced-streaming-platform/).
+- Video delivery and transcoding costs down **30 percent** [[1]](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/).
+- Models named: **DeepSeek R1** for multilingual subtitles and **Amazon Nova** for posters from video frames [[1]](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/).
+- Not in these posts: a $200–$300 vs $2,000–$3,000 per-episode price, a 98.5 percent accuracy, or "15–20 hours per episode" as Netmedias's baseline. The 11-hour figure is for a 70-episode batch, not one episode.
 
-**Solution**: Multimodal AI pipeline using Amazon Bedrock, MediaConvert, and Transcribe for frame-aware subtitle generation, with human-in-the-loop validation for quality assurance.
-
-**Scale & Impact**:
-- **2,400+ episodes** processed across Netflix-style Korean dramas [[1]](https://aws.amazon.com/blogs/machine-learning/netmedias-scales-korean-drama-subtitling-with-amazon-bedrock/)
-- **9 target languages** (English, Spanish, Japanese, Chinese, Thai, Vietnamese, Indonesian, Portuguese, German)
-- **90% cost reduction**: $200-$300 per episode (vs. $2,000-$3,000 manual)
-- **95% time reduction**: <24 hours per episode (vs. 2-3 weeks)
-- **98.5% accuracy** on translation quality (measured by professional reviewer spot-checks)
+**Key services**: Amazon Bedrock, AWS Elemental MediaConvert, and the rest of the serverless video path described in the case study.
 
 **Key Services**: Amazon Bedrock (Claude for translation + cultural adaptation), Amazon Transcribe, AWS MediaConvert, Amazon S3, AWS Lambda, Amazon Translate (baseline comparison), Step Functions
 
@@ -911,7 +905,8 @@ sacrebleu==2.3.1  # For BLEU score calculation
 
 (In watch-and-read order)
 
-1. **[AWS Blog: Netmedias Scales Korean Drama Subtitling with Amazon Bedrock](https://aws.amazon.com/blogs/machine-learning/netmedias-scales-korean-drama-subtitling-with-amazon-bedrock/)** – Full case study with Netmedias, covers multimodal translation, model selection, and results.
+1. **[Netmedias Dramaze case study](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/)** – More than 2,400 episodes, launch in under three months, estimated 95 percent less subtitle preparation time, 30 percent lower delivery and transcoding cost. DeepSeek R1 and Amazon Nova.
+2. **[How AWS powers Dramaze](https://aws.amazon.com/blogs/media/how-aws-powers-dramaze-ai-enhanced-streaming-platform/)** – Nine languages, three developers, 2,400 videos at launch scaling toward 9,600, and 11 hours to 30 minutes for a 70-episode batch.
 
 2. **[Amazon Transcribe Documentation](https://docs.aws.amazon.com/transcribe/)** – Official docs for Korean transcription with speaker diarization.
 
@@ -1344,18 +1339,21 @@ English:
 
 ## Summary
 
-Netmedias' **Dramaze** platform demonstrates production-scale AI-powered subtitle generation with:
-- **Multimodal translation** (audio + visual context for speaker identification, emotional tone)
-- **90% cost reduction** ($200-$300 per episode vs. $2,000-$3,000 manual)
-- **95% time reduction** (<24 hours vs. 2-3 weeks manual)
-- **98.5% translation accuracy** (measured by professional spot-checks)
-- **Language-specific model selection** (8 LLMs tested, best performer per language pair)
+Netmedias **Dramaze**:
+- **More than 2,400** episodes at launch, nine subtitle languages, three developers, under three months to launch [[1]](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/) [[2]](https://aws.amazon.com/blogs/media/how-aws-powers-dramaze-ai-enhanced-streaming-platform/).
+- Subtitle time: an estimated **95 percent** reduction, with a measured batch of **11 hours to 30 minutes** for 70 episodes (4 hours of runtime) [[2]](https://aws.amazon.com/blogs/media/how-aws-powers-dramaze-ai-enhanced-streaming-platform/).
+- Delivery and transcoding cost down **30 percent**. DeepSeek R1 for subtitles, Amazon Nova for posters [[1]](https://aws.amazon.com/solutions/case-studies/netmedias-case-study/).
+- Per-episode dollar prices, a 98.5 percent accuracy, and a 25 percent "naturalness" lift are not in these posts.
 
 **Key Lessons**:
-1. Visual context (frames at scene boundaries) improves translation naturalness by 25% (9.1/10 vs. 7.2/10).
-2. Frame sampling (not full video) achieves 270× cost reduction while maintaining quality.
-3. Tiered LLM routing (simple → Haiku, complex → Opus) saves 62% on translation cost with <1% quality drop.
-4. Character glossary + automated updates ensure 100% naming consistency across thousands of episodes.
-5. Human-in-the-loop (10% spot-check) catches 95% of errors at <10% of full manual review cost.
+1. Use the 70-episode batch (11 hours to 30 minutes) when you need a concrete time pair. The 95 percent figure is the case study's estimate.
+2. The 30 percent cost cut is video delivery and transcoding, not a per-episode translation invoice.
+3. Do not cite the old machine-learning blog URL. It is not the case study.
+
+## Related case studies
+
+- **[Netflix recommendations](../netflix-recommendations/)** — the other streaming system in this set, about what to play rather than how to subtitle it.
+- **[Acentra Health](../aws-document-intelligence/)** — another AWS batch pipeline with a published time cut.
+- **[Capitec and Empower](../aws-contact-center-analytics/)** — speech transcripts scored by a model, a cousin of subtitle generation.
 
 This case study is interview-ready for Senior/Staff/Principal AI roles at media tech companies building production subtitle/localization systems.
