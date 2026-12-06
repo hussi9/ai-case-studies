@@ -2,25 +2,15 @@
 
 ## Overview
 
-AstraZeneca built a **multi-agent AI system** for drug development workflows, coordinating specialized sub-agents using a supervisor pattern on Amazon Bedrock. The platform serves 1,000+ scientists across R&D teams, automating complex workflows that previously required manual coordination across 5-7 different internal systems.
+AstraZeneca's **Development Assistant** answers natural-language questions across clinical, regulatory, safety, and quality data. A supervisor agent on Amazon Bedrock Agents routes each question to a specialist (the case study's examples are terminology, clinical, regulatory, and database agents).
 
-**Problem**: Drug development involves complex workflows requiring coordination across:
-- **Literature search** (PubMed, clinical trials, patents: 10M+ documents)
-- **Molecular structure analysis** (chemical databases, protein interactions)
-- **Regulatory compliance** (FDA guidelines, clinical trial protocols)
-- **Internal knowledge** (previous drug candidates, lab notebooks, failed experiments)
-- **Decision-making** (go/no-go decisions requiring multi-source synthesis)
+**Published results** [[1]](https://aws.amazon.com/solutions/case-studies/astrazeneca-case-study/):
+- Concept to production in **6 months**, including cybersecurity and AI governance checks.
+- Scaling to **over 1,000 users**.
+- Insights that took **hours** are available in **minutes**.
+- The case study does not publish a 40 percent time saving, an 85 percent workflow accuracy, a 15–20 hour weekly baseline, or "234 agent workflows." The 234-agent figure in this repository is Coupa Sentinel, not AstraZeneca.
 
-Manual workflow: Scientists spend **15-20 hours per week** context-switching between systems, synthesizing information, and writing reports.
-
-**Solution**: Supervisor agent orchestrates 6 specialized sub-agents (literature search, molecular analysis, regulatory check, internal knowledge, synthesis, report generation) using Amazon Bedrock Agents and the upcoming AgentCore managed layer.
-
-**Scale & Impact**:
-- **1,000+ users** across drug discovery and development teams [[1]](https://aws.amazon.com/bedrock/agents/)
-- **6-month production rollout** (pilot → full deployment)
-- **40% time savings** on research synthesis tasks (20 hours → 12 hours per week)
-- **85% accuracy** on multi-step workflows (measured by expert review)
-- **234 agent workflows** deployed (reusable patterns for different drug programs)
+**Key services**: Amazon Bedrock Agents (supervisor and sub-agents). The case study does not describe OpenSearch Serverless or a fixed set of six agents.
 
 **Key Services**: Amazon Bedrock Agents (supervisor + sub-agents), Bedrock Knowledge Bases (internal docs), Amazon OpenSearch Serverless, AWS Lambda (tool integrations), Amazon S3 (data lake), DynamoDB (workflow state), Step Functions (long-running workflows)
 
@@ -839,7 +829,7 @@ scikit-learn==1.3.2  # For cosine similarity in confidence scoring
 
 (In watch-and-read order)
 
-1. **[AWS Blog: AstraZeneca Accelerates Drug Development with Multi-Agent AI](https://aws.amazon.com/bedrock/agents/)** – Overview of AstraZeneca's multi-agent system built on Bedrock.
+1. **[AstraZeneca Development Assistant](https://aws.amazon.com/solutions/case-studies/astrazeneca-case-study/)** – Supervisor and specialist agents on Amazon Bedrock Agents. Six months to production. Scaling to over 1,000 users. Hours down to minutes.
 
 2. **[Amazon Bedrock Agents Documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/agents.html)** – Official guide to creating supervisor + sub-agent architectures.
 
@@ -1258,18 +1248,20 @@ aws dynamodb update-item \
 
 ## Summary
 
-AstraZeneca's **Multi-Agent Drug Development Assistant** demonstrates production-scale hierarchical agent orchestration with:
-- **Supervisor + 6 specialist sub-agents** (literature, molecular, regulatory, internal, synthesis, report)
-- **40% time savings** on research synthesis (20 hours → 12 hours per week)
-- **85% workflow accuracy** with 25% escalation rate (high-stakes decisions)
-- **Access control via metadata filtering** (zero cross-program data leaks in 6 months)
-- **Cost optimization**: Caching (60% hit rate), tiered LLMs (Opus for planning, Sonnet/Haiku for execution)
+AstraZeneca **Development Assistant**:
+- Supervisor agent plus specialist agents on Amazon Bedrock Agents. The case study's examples are terminology, clinical, regulatory, and database. It does not publish a count of six, or Coupa's 234 [[1]](https://aws.amazon.com/solutions/case-studies/astrazeneca-case-study/).
+- **6 months** from concept to production, including security and governance. Scaling to **over 1,000 users**. Insights that took hours are available in minutes.
+- A 40 percent weekly time saving, an 85 percent accuracy, and a 25 percent escalation rate are not in the case study.
 
 **Key Lessons**:
-1. Hierarchical supervisor pattern enables parallel sub-agent execution (5× latency reduction vs. sequential).
-2. Sub-agent specialization improves accuracy (85%) vs. general-purpose agent (60%).
-3. Confidence scoring + human escalation (25% rate) maintains quality for high-stakes decisions.
-4. Metadata filtering + audit logging ensures multi-tenant data isolation.
-5. Prompt versioning + A/B testing + fast rollback (<5 min) enables weekly prompt updates at scale.
+1. The published speed claim is hours to minutes, not a 5× latency factor.
+2. Do not copy Coupa's 234 agents into this case.
+3. The user count is "scaling to over 1,000," which is the rollout target in the case study, not a measured daily active number.
+
+## Related case studies
+
+- **[Coupa and Cox](../aws-agentic-customer-support/)** — production agent counts that are actually Coupa's and Cox's.
+- **[Shopify Sidekick](../shopify-sidekick/)** — a frontier model handing work to specialists, with published quality scores.
+- **[Enverus](../aws-bedrock-knowledge-bases/)** — cited answers over a long document history, a piece of what a research agent retrieves.
 
 This case study is interview-ready for Senior/Staff/Principal AI roles at pharma/biotech companies building production multi-agent systems.
