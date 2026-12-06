@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Evals and guardrails — 2026 production loop",
+    "output": "case-studies/llm-evals-guardrails/architecture-2026.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {"id": "user", "type": "external", "label": "Customer or technician", "sublabel": "Question"},
+    {"id": "app", "type": "backend", "label": "Assistant", "sublabel": "EKS or AgentCore Runtime"},
+    {"id": "in-guard", "type": "security", "label": "Input guardrail", "sublabel": "Attack, PII, denied topics"},
+    {"id": "router", "type": "cloud", "label": "Model router", "sublabel": "Haiku 5.5 or Sonnet 5.5"},
+    {"id": "retrieve", "type": "database", "label": "Retrieval", "sublabel": "Aurora or Knowledge Base"},
+    {"id": "out-guard", "type": "security", "label": "Output guardrail", "sublabel": "Grounding and PII"},
+    {"id": "traces", "type": "cloud", "label": "Traces", "sublabel": "CloudWatch and S3"},
+    {"id": "golden", "type": "database", "label": "Golden set", "sublabel": "Versioned in git and S3"},
+    {"id": "evals", "type": "cloud", "label": "Evaluations", "sublabel": "Judge on a sample, code on facts"},
+    {"id": "humans", "type": "external", "label": "Human audit", "sublabel": "Labels and flagged chats"},
+    {"id": "gate", "type": "backend", "label": "Regression gate", "sublabel": "CI blocks the deploy"}
+  ],
+  "connections": [
+    {"id": "c1", "from": "user", "to": "app", "label": "Question", "variant": "emphasis"},
+    {"id": "c2", "from": "app", "to": "in-guard", "label": "Screen input", "variant": "security"},
+    {"id": "c3", "from": "in-guard", "to": "router", "label": "Allowed"},
+    {"id": "c4", "from": "router", "to": "retrieve", "label": "Fetch passages"},
+    {"id": "c5", "from": "retrieve", "to": "router", "label": "Citations", "variant": "dashed"},
+    {"id": "c6", "from": "router", "to": "out-guard", "label": "Draft answer", "variant": "security"},
+    {"id": "c7", "from": "out-guard", "to": "user", "label": "Answer or refusal", "variant": "emphasis"},
+    {"id": "c8", "from": "app", "to": "traces", "label": "Span, tokens, action", "variant": "dashed"},
+    {"id": "c9", "from": "traces", "to": "evals", "label": "Sample and escalations"},
+    {"id": "c10", "from": "golden", "to": "evals", "label": "Offline run"},
+    {"id": "c11", "from": "evals", "to": "humans", "label": "Audit the judge", "variant": "dashed"},
+    {"id": "c12", "from": "humans", "to": "golden", "label": "New labeled cases"},
+    {"id": "c13", "from": "evals", "to": "gate", "label": "Pass or fail"},
+    {"id": "c14", "from": "gate", "to": "app", "label": "Deploy only if pass", "variant": "dashed"}
+  ],
+  "boundaries": [
+    {"kind": "region", "label": "AWS Region", "wraps": ["app", "in-guard", "router", "retrieve", "out-guard", "traces", "golden", "evals", "gate"]}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Published",
+      "items": [
+        "Trust Bank: over 52 percent of queries resolved, Feb–Sep 2026",
+        "Aurora vectors, Guardrails, LLM-as-a-judge, human labels",
+        "KONE: 15,000 technicians, about 30,000 help-desk calls a month",
+        "At least half of those calls are easily handled by the assistant",
+        "A relevance check is part of KONE's guardrails story"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "2026 loop",
+      "items": [
+        "Illustrative design, not extra company metrics",
+        "Code checks facts. A small model judges the sample",
+        "Ground the answer against retrieved text",
+        "Cache the system prompt. Route easy turns to Haiku",
+        "Flagged live chats go back into the golden set"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Not in the sources",
+      "items": [
+        "No published 98 percent KONE accuracy",
+        "No published Trust Bank query count or kappa",
+        "No published sub-3-second latency",
+        "Do not score every live turn with a frontier judge"
+      ]
+    }
+  ]
+}
