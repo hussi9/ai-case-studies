@@ -22,7 +22,9 @@ Airbnb built **Chronon**, an open-source declarative feature engineering framewo
 
 ## Architecture
 
-**[📊 Architecture Overview]()**
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Airbnb Chronon Architecture](architecture.svg)](architecture.html)
 
 ```mermaid
 graph TB
