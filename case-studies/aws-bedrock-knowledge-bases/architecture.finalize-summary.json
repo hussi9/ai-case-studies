@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workspace/.archify/enverus-architecture.json",
+    "sha256": "bbf87a26aa80aa7e849d19fdde4aaa6538010d5c5e8b1926f66d267091222b0f",
+    "bytes": 4944
+  },
+  "artifact": {
+    "path": "/workspace/case-studies/aws-bedrock-knowledge-bases/architecture.html",
+    "sha256": "999f68a425681e6170e6b8efccecc4e99588a389a7499fe91f3c47f499e049f2",
+    "bytes": 954013
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workspace/case-studies/aws-bedrock-knowledge-bases/architecture.finalize.json",
+    "summaryReceipt": "/workspace/case-studies/aws-bedrock-knowledge-bases/architecture.finalize-summary.json",
+    "browserCheckReceipt": "/workspace/case-studies/aws-bedrock-knowledge-bases/architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T16:04:43.773Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6448,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

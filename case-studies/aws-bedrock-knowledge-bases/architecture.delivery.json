@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b9ebb774-f696-4b88-af23-bd08840a16f9",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/workspace/.archify/enverus-architecture.json",
+  "output": "/workspace/case-studies/aws-bedrock-knowledge-bases/architecture.html",
+  "specification": {
+    "sha256": "bbf87a26aa80aa7e849d19fdde4aaa6538010d5c5e8b1926f66d267091222b0f",
+    "bytes": 4944
+  },
+  "artifact": {
+    "sha256": "999f68a425681e6170e6b8efccecc4e99588a389a7499fe91f3c47f499e049f2",
+    "bytes": 954013
+  }
+}
