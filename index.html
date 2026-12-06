@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production AI case studies — architecture diagrams</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1116;
+      --card: #171c24;
+      --line: #2a3340;
+      --text: #e7edf5;
+      --muted: #9aa8b8;
+      --accent: #7dd3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+    h1 { font-size: 1.8rem; margin: 0 0 8px; }
+    p { color: var(--muted); margin: 0 0 28px; }
+    ol { list-style: none; padding: 0; margin: 0; }
+    li + li { margin-top: 10px; }
+    a {
+      display: block;
+      padding: 14px 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    a:hover, a:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+    strong { display: block; font-size: 1.02rem; }
+    span { color: var(--muted); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Architecture diagrams</h1>
+    <p>Interactive diagrams for the production AI case studies. Open one to explore components, request paths, and trust boundaries.</p>
+    <ol>
+      <li><a href="case-studies/aws-bedrock-knowledge-bases/architecture.html"><strong>Enverus Instant Analyst</strong><span>RAG knowledge bases</span></a></li>
+      <li><a href="case-studies/aws-agentic-customer-support/architecture.html"><strong>Agentic customer support</strong><span>Bedrock agent, tools, and guardrails</span></a></li>
+      <li><a href="case-studies/aws-document-intelligence/architecture.html"><strong>Document intelligence</strong><span>OCR, extraction, and human review</span></a></li>
+      <li><a href="case-studies/aws-contact-center-analytics/architecture.html"><strong>Contact center analytics</strong><span>Live calls, post-call scoring, and the lake</span></a></li>
+      <li><a href="case-studies/aws-code-productivity/architecture.html"><strong>Code productivity</strong><span>IDE assistance, security scans, and production RCA</span></a></li>
+      <li><a href="case-studies/multi-agent-orchestration/architecture.html"><strong>Multi-agent orchestration</strong><span>Supervisor and specialist agents</span></a></li>
+      <li><a href="case-studies/llm-evals-guardrails/architecture.html"><strong>LLM evals and guardrails</strong><span>Release gate, runtime filters, and monitoring</span></a></li>
+      <li><a href="case-studies/media-localization/architecture.html"><strong>Media localization</strong><span>Frames, transcript, translation, and QA</span></a></li>
+      <li><a href="case-studies/netflix-recommendations/architecture.html"><strong>Netflix recommendations</strong><span>Online ranking, training, and experiments</span></a></li>
+      <li><a href="case-studies/uber-michelangelo/architecture.html"><strong>Uber Michelangelo</strong><span>Feature store, serving, and the GenAI gateway</span></a></li>
+      <li><a href="case-studies/airbnb-chronon/architecture.html"><strong>Airbnb Chronon</strong><span>Batch and streaming features into online reads</span></a></li>
+      <li><a href="case-studies/shopify-sidekick/architecture.html"><strong>Shopify Sidekick</strong><span>Orchestrator, store APIs, and canary learning</span></a></li>
+    </ol>
+  </main>
+</body>
+</html>
