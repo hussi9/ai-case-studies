@@ -23,7 +23,9 @@ Uber built **Michelangelo**, an internal end-to-end ML platform that powers thou
 
 ## Architecture
 
-**[📊 Michelangelo Platform Overview]**
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Uber Michelangelo Architecture](architecture.svg)](architecture.html)
 
 ```mermaid
 graph TB
