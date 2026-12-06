@@ -2,23 +2,23 @@
 
 ## Overview
 
-Shopify built **Sidekick**, a production-scale AI agent serving millions of merchants as an intelligent commerce assistant embedded directly in the Shopify admin dashboard. Sidekick uses a multi-agent architecture with a frontier model (Claude) orchestrating specialized subagents, several running post-trained open models that Shopify fine-tuned for specific tasks like GraphQL query generation, achieving 90-98% cost reduction compared to frontier-only approaches while maintaining or exceeding quality.
+Shopify built **Sidekick**, an AI assistant in the Shopify admin that helps merchants run their stores in natural language. A frontier model talks to the merchant, plans the work, and calls tools. Token-heavy jobs go to subagents, several of which are open models Shopify post-trains and serves itself. Shopify does not name the frontier model in these posts. This write-up does not call it Claude.
 
-**Problem**: E-commerce merchants needed help navigating Shopify's complex admin (1000+ settings, GraphQL API with 500+ types) to answer questions like "Which products are almost out of stock?" or "Show me my customers from Toronto." Building a reliable AI agent that could handle tool complexity (50+ tools), maintain conversation context, avoid hallucinations, and serve at Shopify's scale (millions of merchants) while keeping costs manageable.
+**Problem**: Merchants ask things like "Which products are almost out of stock?" and "Which of my customers are from Toronto?" The GraphQL subagent has to read the Admin API schema, search docs, write a query, run it, and answer in plain language. That work reads about **40 tokens for every token it writes**, so a frontier API bill grows with context [[2]](https://shopify.engineering/open-model-task-experts). Tool inventories also got hard to prompt: Shopify describes the slide from a handful of tools, to unclear boundaries around 20–50 tools, to a system that is difficult to reason about past 50 tools ("death by a thousand instructions"), which is why they moved guidance into just-in-time instructions [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
 
-**Solution**: Multi-tier agentic architecture with frontier model (Claude) for planning/orchestration + post-trained open models (Nemotron 3.5 Lightning, Llama) for specialized tasks. Continual learning loop with self-healing (bad production responses → automatically fixed → training data), Just-in-Time (JIT) instructions, prompt gisting (6,000 → 1,500 tokens), and Ground Truth Sets (GTX) evaluation with LLM-as-a-judge calibrated against human annotators.
+**Solution**: A continual-learning loop. Define quality with a rubric, calibrate an LLM judge to human labels, mine low-scoring production conversations, repair them (self-healing), distill the repaired trajectories into a smaller model, then run GRPO against the judge. Gist tokens compress the long static prompt. Just-in-time instructions keep tool guidance out of the base prompt [[1]](https://shopify.engineering/sidekicks-continual-learning-loop) [[3]](https://shopify.engineering/building-production-ready-agentic-systems) [[4]](https://shopify.engineering/gisting).
 
-**Scale & Impact**:
-- **2,000 requests/minute** peak for GraphQL agent alone [[1]](https://shopify.engineering/sidekicks-continual-learning-loop)
-- **96% cost reduction** for GraphQL agent ($27M → $1M estimated annually) [[1]](https://shopify.engineering/sidekicks-continual-learning-loop)
-- **0.87s median response** (post-trained model vs. 6.50s frontier model) [[2]](https://shopify.engineering/open-model-task-experts)
-- **90% lower serving cost** across post-trained models vs. frontier pricing [[2]](https://shopify.engineering/open-model-task-experts)
-- **74.5 judge score** for post-trained GraphQL model (vs. 73 baseline frontier model) [[2]](https://shopify.engineering/open-model-task-experts)
-- **61,000 self-healed examples** after 6 continual learning loops [[2]](https://shopify.engineering/open-model-task-experts)
-- **Cohen's Kappa 0.61** for LLM-as-a-judge (vs. 0.69 human baseline) [[3]](https://shopify.engineering/building-production-ready-agentic-systems)
-- **19% TTFT reduction, 38% E2E latency reduction** with gisting at 350 RPM [[4]](https://shopify.engineering/gisting)
+**Scale & Impact** (from the cited Shopify posts):
+- The GraphQL agent serves **up to 2,000 requests per minute**. That is a peak, not a 24-hour average [[1]](https://shopify.engineering/sidekicks-continual-learning-loop).
+- **96% serving-cost reduction is Shopify's estimate, not an invoice.** "Serving this traffic on a frontier model could easily cost an estimated $27M per year based on average token costs. The fine-tuned model could come in at a fraction of the cost, closer to $1M." Both the $27M and the ~$1M are estimates ("could easily", "closer to") [[1]](https://shopify.engineering/sidekicks-continual-learning-loop).
+- On an AIPerf replay of production GraphQL traffic, post-trained Nemotron returned a full response in **0.87s at the median**, versus **6.50s** for the frontier model's API (Shopify summarizes this as about **7×** faster). The slowest 1% of requests finished **8×** sooner. The post does not publish those tails in seconds [[2]](https://shopify.engineering/open-model-task-experts).
+- Serving cost on that same replay is **about 90% lower** than the frontier model. Across post-trained models, self-hosting cuts serving cost by **90–98%** versus frontier pricing. That 90% and the 96% annual estimate are different comparisons [[2]](https://shopify.engineering/open-model-task-experts) [[1]](https://shopify.engineering/sidekicks-continual-learning-loop).
+- Judge score on GraphQL: Nemotron 3.5 Lightning scored **37.7** out of the box (frontier model **73**). After six loops and **61,000** healed examples, the post-trained model scored **74.5** [[2]](https://shopify.engineering/open-model-task-experts).
+- Over **86** nightly runs, self-healing repaired **59,535** GraphQL conversations, **69%** of the failures it tried. That count is a different window from the 61,000 examples across six loops [[2]](https://shopify.engineering/open-model-task-experts).
+- LLM judge Cohen's kappa **0.61**, against a human-annotator baseline of **0.69** (the judge started near 0.02 before calibration) [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
+- Gisting compressed the GraphQL system prompt from about **6,000** tokens to about **1,500**. At 350 requests per minute, median time-to-first-token went from **438ms to 354ms** (about 19%), and median end-to-end latency from **6.8s to 4.2s** (about 38%). Throughput went from **20.2 to 23.4** queries per second, and they used **14% fewer GPUs** for that traffic [[4]](https://shopify.engineering/gisting).
 
-**Key Services (Shopify Stack)**: Claude (frontier model), Nemotron 3.5 Lightning, Llama 3 (post-trained open models), Shopify Admin GraphQL API, Internal vector stores, Custom eval infrastructure
+**Key services Shopify names**: a frontier model (unnamed), NVIDIA Nemotron 3.5 Lightning (3 billion of 30 billion parameters active per token) for the GraphQL expert, Shopify Admin GraphQL, gist tokens, and an internal judge. They also mention other open models and other tasks (Buyer Profile, Analytics, SimGym) without listing every model name [[2]](https://shopify.engineering/open-model-task-experts).
 
 ---
 
@@ -283,20 +283,20 @@ graph TB
 
 ### Tradeoffs Considered
 
-**Frontier Model (Claude) for Everything vs. Multi-Agent with Open Models**:
-- ✅ **Multi-agent (Shopify's choice)**: 90-98% cost reduction, faster responses (0.87s vs. 6.50s), fine-tune for specific tasks
-- ❌ **Frontier-only**: Simpler architecture (one model), no training infra needed, but $27M/year estimated cost for GraphQL agent alone
+**Frontier model for everything vs. a frontier model plus post-trained specialists**:
+- ✅ **What Shopify shipped for GraphQL**: about 90% lower serving cost on the load test (90–98% across post-trained models), 0.87s vs 6.50s median, judge score 74.5 vs 73 after the loop. The $27M vs closer to $1M figure is their annual estimate [[1]](https://shopify.engineering/sidekicks-continual-learning-loop) [[2]](https://shopify.engineering/open-model-task-experts).
+- ❌ **Frontier-only**: simpler, and it is how they launch. It does not learn from production, and they estimate it at about $27M/year for this traffic.
 
 **Post-Training (Fine-tuning) vs. Few-Shot Prompting**:
 - ✅ **Post-training**: Model learns task-specific patterns (GraphQL syntax, common queries), faster inference (no long prompts), higher quality (74.5 vs. 73 score)
-- ❌ **Few-shot prompting**: Easier (no training infra), but slower (long prompts), lower quality for complex tasks (GraphQL has 500+ types)
+- ❌ **Few-shot prompting**: how they improve the harness before touching weights. The GraphQL schema is large; these posts do not publish a type count or a field count.
 
 **Self-Healing vs. Manual Curation**:
 - ✅ **Self-healing (Shopify's choice)**: 61K training examples generated automatically, scales to production traffic (2K req/min), faster iteration
 - ❌ **Manual curation**: Higher quality per example, but doesn't scale (human labelers can't annotate 2K req/min)
 
 **LLM-as-a-Judge vs. Human-Only Evaluation**:
-- ✅ **LLM-as-a-judge**: Scales to 1M evaluations/month, Cohen's Kappa 0.61 (near-human), costs $0.01/eval (vs. $5/human eval)
+- ✅ **LLM-as-a-judge**: Cohen's kappa 0.61 vs a human baseline of 0.69, up from about 0.02 before calibration [[3]](https://shopify.engineering/building-production-ready-agentic-systems). Shopify does not publish a dollar cost per evaluation.
 - ❌ **Human-only**: Gold standard (Kappa 0.69), but doesn't scale, too expensive for continuous eval
 
 **Gisting (Prompt Compression) vs. Full Prompts**:
@@ -309,41 +309,29 @@ graph TB
 
 ### 1. Multi-Agent Architecture (Supervisor + Specialized Subagents)
 
-**Decision**: Use frontier model (Claude) as supervisor/orchestrator, delegate specialized tasks (GraphQL, content generation, analytics) to post-trained open models.
+**Decision**: A frontier model plans and talks to the merchant. Specialized subagents, including a post-trained open model for GraphQL, do the token-heavy work [[2]](https://shopify.engineering/open-model-task-experts).
 
-**Why**:
-- **Tool complexity**: 50+ tools (GraphQL mutations, analytics queries, settings updates). Single model struggles with long tool descriptions (prompt bloat).
-- **Cost at scale**: Frontier model costs $8 input / $24 output per 1M tokens (Claude 2). At 2K req/min × 6K tokens/req = 345B tokens/month = $2.76M/month input alone.
-- **Latency**: Frontier models slow for context-heavy tasks (GraphQL: read 40 tokens for every 1 written). Post-trained smaller models faster (0.87s vs. 6.50s).
-- **Task specialization**: GraphQL query generation benefits from task-specific fine-tuning (learns Shopify schema, common patterns). Frontier model is generalist (not optimized for GraphQL).
+**Why** (as Shopify states it):
+- The GraphQL subagent reads about 40 tokens for every token it writes. A frontier API charges for every one of those tokens [[2]](https://shopify.engineering/open-model-task-experts).
+- The 2025 write-up says a tool list past 50 tools became hard to reason about, which JIT instructions were meant to fix. That is a prompt-design problem, not a published count of "50 agents" [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
+- Shopify does not publish the frontier model's name or a per-million-token price. Do not back into their $27M estimate with a Claude 2 price of $8 / $24 per million tokens.
 
-**Implementation**:
-- **Orchestrator (Claude)**: 
-  - Receives merchant question
-  - Maintains conversation memory (past turns)
-  - Plans: "This needs data from store → call GraphQL agent"
-  - Routes to appropriate subagent
-  - Aggregates subagent responses
-  - Returns final answer to merchant
-- **GraphQL Subagent (Post-trained Nemotron 3.5 Lightning)**:
-  - Reads GraphQL schema docs from vector store
-  - Generates query (trained on 61K Shopify-specific examples)
-  - Runs query against API
-  - Returns results
-- **Content Subagent (Post-trained Llama)**:
-  - Writes SEO-optimized product descriptions
-  - Fine-tuned on Shopify merchant content style
+**What they published for the GraphQL agent**:
+- Model: NVIDIA Nemotron 3.5 Lightning, 3B active of 30B parameters [[2]](https://shopify.engineering/open-model-task-experts).
+- Quality path: 37.7 → 74.5 on their judge after six loops and 61,000 healed examples, versus 73 for the frontier model [[2]](https://shopify.engineering/open-model-task-experts).
+- Speed: 0.87s median versus 6.50s, and the slowest 1% finished 8× sooner [[2]](https://shopify.engineering/open-model-task-experts).
+- Cost: Shopify's annual estimate of about $27M on a frontier model versus closer to $1M fine-tuned (96%), plus a separate load-test result of about 90% lower serving cost [[1]](https://shopify.engineering/sidekicks-continual-learning-loop) [[2]](https://shopify.engineering/open-model-task-experts).
 
-**Result**: 96% cost reduction (GraphQL agent $27M → $1M), faster responses (0.87s vs. 6.50s), maintained quality (74.5 vs. 73 score).
+A "content subagent fine-tuned from Llama" is not in these posts. SEO help is a Sidekick example in the 2025 post, not a named model [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
 
 ### 2. Continual Learning with Self-Healing
 
-**Decision**: Automatically convert bad production responses into training data via self-healing pipeline, then fine-tune models weekly.
+**Decision**: Turn failed production conversations into training signal every night, then fine-tune. The GraphQL post says the pipeline runs nightly. The continual-learning post says self-healing and a full-parameter fine-tune run on the same cadence, daily [[1]](https://shopify.engineering/sidekicks-continual-learning-loop) [[2]](https://shopify.engineering/open-model-task-experts).
 
 **Why**:
-- **Distribution shift**: Merchant queries evolve (new product types, seasonal trends, Shopify feature launches). Model trained on static dataset degrades over time.
-- **Scale**: 2K req/min × 60 min × 24 hours = 2.88M requests/day. Human annotation doesn't scale ($5/example × 2.88M = $14.4M/day).
-- **Low-hanging fruit**: 20% of production responses score low (judge <60) due to recoverable errors (syntax mistake, wrong filter, missed field). Self-healing fixes these automatically.
+- A frozen frontier model does not absorb the next production failure. The loop writes that lesson into weights [[1]](https://shopify.engineering/sidekicks-continual-learning-loop).
+- Human annotators correct only what the critics could not fix. Over 86 nights, self-healing repaired 69% of the GraphQL failures it tried (59,535 conversations) [[2]](https://shopify.engineering/open-model-task-experts).
+- Do not multiply 2,000 requests/minute by a guessed $5 per label. Shopify does not say 20% of traffic scores under 60, and it does not publish a labeling price. The post says anything short of a perfect judge score goes to self-healing [[2]](https://shopify.engineering/open-model-task-experts).
 
 **Self-Healing Pipeline**:
 1. **Logging**: Every GraphQL request logged (user question, generated query, API response, judge score)
@@ -457,7 +445,7 @@ def handle_graphql_request(merchant_question, merchant_context):
 - **14% fewer GPUs**: Same traffic, fewer machines (cost savings)
 - **No quality loss**: Distillation trained to maintain prediction quality
 
-**Trade-off**: One-time gist token training cost (2-3 days on 8×A100), but amortizes quickly (saves 14% GPU cost monthly).
+**Trade-off**: Training the gist embeddings is a one-time cost on top of the model. Shopify cut a full gist-training run from thirty hours to six by precomputing teacher logits and pre-tokenizing. They do not publish an "8×A100 for 2–3 days" figure [[4]](https://shopify.engineering/gisting). The serving result they do publish is 14% fewer GPUs at 350 RPM.
 
 ### 5. Ground Truth Sets (GTX) + LLM-as-a-Judge
 
@@ -466,8 +454,8 @@ def handle_graphql_request(merchant_question, merchant_context):
 **Why**:
 - **Synthetic benchmarks misleading**: "Generate GraphQL query for X" test cases don't reflect real merchant conversations (multi-turn, ambiguous questions, store-specific context).
 - **Distribution match**: GTX sampled from production → model evaluated on same distribution it serves (no train-test mismatch).
-- **Human baselines**: 3 Shopify experts label each conversation (5 criteria: accuracy, completeness, safety, relevance, helpfulness). Measure inter-annotator agreement (Cohen's Kappa 0.69). This is the "human ceiling" for LLM judges.
-- **Scalability**: Human eval costs $5/conversation (15 min per expert × $20/hour). GTX has 1,000 conversations × 3 experts = $15K/month. Can't scale to millions of evals. LLM-as-a-judge costs $0.01/eval (Claude API call).
+- **Human agreement is the ceiling**: the 2025 post uses at least three product experts and reports human kappa of 0.69, with the judge at 0.61 after calibration (it started near 0.02). The 2026 loop post also describes two experts labeling 25 random samples and iterating the rubric if kappa is near 0.2 [[3]](https://shopify.engineering/building-production-ready-agentic-systems) [[1]](https://shopify.engineering/sidekicks-continual-learning-loop).
+- Shopify does not publish a price per human label, a 1,000-conversation monthly sample, or a $0.01 judge call. Those costs are not stated here.
 
 **GTX Process**:
 1. **Sampling**: Monthly, sample 1,000 conversations from production (stratified by: new users, power users, error cases, successful cases)
@@ -498,96 +486,43 @@ def handle_graphql_request(merchant_question, merchant_context):
 - **Agreement**: 4/5 criteria exact match, 1/5 off by 1 (Cohen's Kappa contribution: 0.80)
 
 **Result**: 
-- Trustable automated evaluation (judge Kappa 0.61 vs. human baseline 0.69)
-- 1,000× cheaper than human-only ($0.01 vs. $5 per eval)
-- Scales to millions of evals (continuous monitoring, A/B tests, regression detection)
+- Trustable automated evaluation once the judge reaches kappa 0.61, near the human baseline of 0.69 [[3]](https://shopify.engineering/building-production-ready-agentic-systems). Shopify does not publish a per-evaluation price, so this case study does not claim "$0.01 vs $5" or "1,000× cheaper."
 
 ---
 
 ## Scale, Cost, and Latency
 
 ### Throughput
-- **2,000 requests/minute** peak for GraphQL agent (2.88M requests/day) [[1]](https://shopify.engineering/sidekicks-continual-learning-loop)
-- **Millions of merchants** with access to Sidekick (exact number not disclosed, but Shopify has 2M+ merchants)
-- **50+ specialized tools/agents** (GraphQL, content, analytics, settings, support routing)
-- **61,000 self-healed training examples** generated from production over 6 loops [[2]](https://shopify.engineering/open-model-task-experts)
+- **Up to 2,000 requests per minute** for the GraphQL agent [[1]](https://shopify.engineering/sidekicks-continual-learning-loop). Do not multiply that peak by 24 hours and call the product a daily volume. Shopify does not say the agent runs at 2,000 requests per minute all day.
+- **Millions of merchants** produce the traffic the loop trains on [[1]](https://shopify.engineering/sidekicks-continual-learning-loop). These posts do not publish a Sidekick user count, and they do not say "52,000 users."
+- **61,000 healed examples** across six GraphQL loops, and separately **59,535** repaired conversations over 86 nights (69% of failures tried) [[2]](https://shopify.engineering/open-model-task-experts).
 
 ### Latency
-- **Post-trained model (GraphQL agent)**: 
-  - **0.87s median** (p50)
-  - **~2.5s p99** (inferred from "8× faster than frontier" and typical p50/p99 ratio)
-- **Frontier model (baseline)**:
-  - **6.50s median** (p50)
-  - **~20s p99** (8× slower than post-trained)
-- **With gisting (at 350 RPM)**:
-  - **TTFT**: 354ms (down from 438ms, 19% reduction)
-  - **End-to-end**: 4.2s (down from 6.8s, 38% reduction)
+Published measurements only:
+- **Post-trained Nemotron vs frontier API** (AIPerf replay): **0.87s** median vs **6.50s** median. Slowest 1% finished **8×** sooner. No p99 in seconds is published [[2]](https://shopify.engineering/open-model-task-experts).
+- **Gisting, same model, 350 RPM**: TTFT **438ms → 354ms** (about 19%). End-to-end **6.8s → 4.2s** (about 38%). Throughput **20.2 → 23.4** QPS. **14% fewer GPUs** [[4]](https://shopify.engineering/gisting).
 
-**Latency Breakdown (GraphQL Agent)**:
-- Schema search (vector store): 100-150ms (OpenSearch)
-- Model inference (post-trained Nemotron): 500-700ms (prompt + generation)
-- GraphQL API call (Shopify backend): 150-250ms (depends on query complexity)
-- Result formatting: 50-100ms (JSON → natural language)
-- Total: ~870ms p50, <3s p99
-
-**Latency Comparison (350 RPM load)**:
-- **Full prompt (6K tokens)**: TTFT 438ms, E2E 6.8s
-- **Gisted prompt (1.5K tokens)**: TTFT 354ms, E2E 4.2s
-- **Improvement**: 19% TTFT, 38% E2E (latency gap grows under load due to batching efficiency)
+The 6.8s figure is the full-prompt gisting baseline at 350 RPM. It is not the 6.50s frontier-API median, and it is not a component split (schema search + inference + API + formatting). Those component milliseconds are not in the posts, so they are not listed here.
 
 ### Cost
 
-**Before Optimization (Frontier Model Only)**:
+**Use Shopify's estimate. Do not replace it with a reconstructed bill.**
 
-| Component | Unit Cost | Usage | Annual Cost |
-|-----------|-----------|-------|-------------|
-| **Claude API** (input) | $8 per 1M tokens | 2K req/min × 6K tokens × 60 min × 24h × 365d = 6.3T tokens/year | $50.4M |
-| **Claude API** (output) | $24 per 1M tokens | 2K req/min × 500 tokens × 60 min × 24h × 365d = 525B tokens/year | $12.6M |
-| **Total (GraphQL agent alone)** | | | **~$63M/year** |
+From the continual-learning post [[1]](https://shopify.engineering/sidekicks-continual-learning-loop):
 
-**Wait, Shopify said $27M estimated?** Likely lower traffic assumption (1K req/min avg, not 2K peak) or frontier model caching (50% cache hit rate).
+> Serving this traffic on a frontier model could easily cost an estimated $27M per year based on average token costs. The fine-tuned model could come in at a fraction of the cost, closer to $1M: a 96% reduction in serving cost.
 
-**After Optimization (Post-trained + Gisting)**:
+That is the sourced "$27M to about $1M" claim. Shopify does not show the token volume, the price per token, or a GPU invoice. "Could easily" and "closer to" mean both numbers are estimates.
 
-| Component | Unit Cost | Usage | Annual Cost |
-|-----------|-----------|-------|-------------|
-| **Self-hosted inference** (GPUs) | $2.50/GPU-hour (p5.48xlarge / 8 GPUs) | 10 GPUs × 24h × 365d = 87,600 GPU-hours | $219K |
-| **Vector store** (OpenSearch) | $0.24/OCU-hour | 20 OCUs × 24h × 365d = 175,200 OCU-hours | $42K |
-| **Training** (fine-tuning) | $32/hour (p5.48xlarge) | Weekly 8-hour runs × 52 weeks = 416 hours | $13K |
-| **Orchestrator** (Claude API) | $8 input + $24 output per 1M tokens | 2K req/min × 500 tokens × 60 × 24 × 365 = 525B tokens (100x less than subagents) | $4.2M |
-| **Storage** (logs, models) | $0.023/GB | 100TB logs + models | $2.3K |
-| **Total** | | | **~$4.5M/year** |
+A second, different number is in the task-experts post [[2]](https://shopify.engineering/open-model-task-experts): serving cost on the GraphQL load test is **about 90% lower** than the frontier model, and across post-trained models self-hosting cuts cost by **90–98%** versus frontier pricing. Do not "reconcile" 90% and 96% into one percentage. They are different comparisons.
 
-**Cost Reduction**: $63M → $4.5M = **93% reduction** (Shopify reported 96% for GraphQL agent specifically, likely with additional optimizations like caching).
+**Why a homegrown $63M figure was removed.** An earlier draft multiplied 2,000 requests/minute × 6,000 tokens × a Claude 2 list price of $8 per million input tokens × 24 × 365 and got about $63M, then treated Shopify's $27M as the number that needed an excuse (lower average traffic, or a 50% cache hit). That arithmetic is not a fact about Sidekick:
 
-**Cost Breakdown by Component**:
-- 94% savings on subagent inference ($50M → $219K via self-hosting post-trained models)
-- Orchestrator still expensive ($4.2M), but only used for routing (not every tool call)
+- 2,000 requests/minute is a peak ("up to"), not the average Shopify used.
+- Shopify did not publish the price behind the $27M.
+- The posts say "frontier model," not Claude, and not Claude 2's $8 / $24 prices.
 
-### Cost Optimization Strategies
-
-**1. Tiered LLM Routing** (already implemented):
-- Frontier model (Claude) for orchestration only (5% of tokens)
-- Post-trained open models for specialized tasks (95% of tokens)
-- Result: 95% of inference cost on cheap GPUs ($0.25/hour per GPU) vs. expensive API ($8/M tokens)
-
-**2. Model Caching**:
-- Identical GraphQL queries (10% of traffic): "Show my orders today"
-- Cache query results for 5 minutes (DynamoDB or Redis)
-- Result: 10% reduction in model calls
-
-**3. Gisting** (already implemented):
-- 4:1 prompt compression → 14% fewer GPUs
-- Result: $219K → $188K annual GPU cost
-
-**4. Spot Instances for Training**:
-- Weekly fine-tuning runs (8 hours) on Spot p5 instances (70% discount)
-- Result: $13K → $4K annual training cost
-
-**5. Batch Inference for Non-Real-Time**:
-- Some analytics queries don't need <1s response (email reports, dashboards)
-- Batch 1,000 queries, run overnight on larger GPU (better throughput)
-- Result: 50% cost reduction for batch workload
+This case study therefore does not publish a node count, a GPU-hour rate, or an annual AWS total for Sidekick. There is no illustrative cluster sketch here, because any sketch precise enough to look like a bill would be read as a correction of Shopify's estimate.
 
 ---
 
@@ -775,7 +710,7 @@ def handle_graphql_request(merchant_question, merchant_context):
 **4. Merchant Feedback (Thumbs Up/Down)**:
 - **In-UI**: After each Sidekick response, merchant can click thumbs up/down
 - **Aggregation**: Daily thumbs-up rate (% of responses)
-- **Target**: 80% thumbs-up rate (baseline from pre-AI human support: 75%)
+- **Target**: Shopify does not publish a thumbs-up rate or a 75% human-support baseline. If you collect thumbs, review the downvotes. Do not treat 80% as their number.
 - **Analysis**: Thumbs-down responses reviewed weekly → common failure patterns → addressed in next training loop
 
 **5. Long-Term Tracking (Business Metrics)**:
@@ -1318,7 +1253,7 @@ prometheus-client==0.19.0  # Metrics export
   - **Inter-annotator agreement**: Cohen's Kappa 0.69 (human ceiling)
   - **LLM-as-a-judge**: Fine-tune Claude Instant to predict human labels (Cohen's Kappa 0.61, close to human)
   - **Deployment gate**: New model must score ≥95% of current model on GTX (automated check in CI/CD)
-- **Result**: Trustable automated eval (Kappa 0.61), 1,000× cheaper than human-only ($0.01 vs. $5 per eval).
+- **Result**: kappa 0.61 vs a human baseline of 0.69 [[3]](https://shopify.engineering/building-production-ready-agentic-systems). A "$0.01 vs $5" or "1,000× cheaper" claim is not in the post.
 
 **4. Latency Optimization (Gisting + Caching)**:
 - **Why**: Large context (6K token system prompt: tool descriptions, API docs, examples) dominates latency (438ms TTFT at 350 RPM).
@@ -1326,7 +1261,7 @@ prometheus-client==0.19.0  # Metrics export
   - **Gisting**: Compress 6K token static prompt → 1.5K learned gist tokens (4:1 compression, knowledge distillation)
   - **Result**: 19% TTFT reduction (438ms → 354ms), 38% E2E reduction (6.8s → 4.2s), 14% fewer GPUs
   - **Caching**: Identical queries cached for 5 min (DynamoDB), 10% cache hit rate → 10% reduction in model calls
-- **Result**: <1s p50 latency, 2K req/min on 10 GPUs.
+- **Result**: the published latency and throughput figures are 0.87s median vs 6.50s, and the gisting gains at 350 RPM. Shopify does not say this runs on 10 GPUs.
 
 **5. Failure Mitigation (Validation + Circuit Breakers)**:
 - **Validation layer**: For code/query generation, parse output before execution (catch syntax errors)
@@ -1473,18 +1408,17 @@ prometheus-client==0.19.0  # Metrics export
   - Frontier API: 1M requests × $0.02 = $20K/month
   - Self-hosted: $18K/month (GPUs 24/7) + $3K training (weekly) = $21K/month
   - **At 2M requests**: Frontier $40K, self-hosted $21K (48% savings)
-- **Shopify**: 2K req/min = 2.88M req/day = 86M req/month → self-hosting saves $2M/month vs. frontier.
+- **Shopify's published scale** is up to 2,000 GraphQL requests per minute at the peak [[1]](https://shopify.engineering/sidekicks-continual-learning-loop). Do not turn that peak into 86 million requests a month, and do not turn it into "$2M a month saved." The cost figures Shopify published are the annual estimate (about $27M frontier vs closer to $1M fine-tuned) and the load-test cuts (about 90% on GraphQL traffic, 90–98% across post-trained models).
 
 **2. Task-Specific Quality Matters**:
 - **Example**: GraphQL query generation requires knowing Shopify's schema (500+ types, 5000+ fields).
 - **Few-shot prompting**: 20 examples in prompt (1K tokens) → model still makes schema errors (wrong field names, missing filters).
-- **Fine-tuning**: 61K Shopify-specific examples → model learns schema patterns, common queries, error recovery.
-- **Result**: 74.5 judge score (fine-tuned) vs. 73 (few-shot). Small absolute gain, but compounds over millions of requests (1.5% quality improvement = 1.3M better experiences/month).
+- **Fine-tuning path Shopify published**: Nemotron 3.5 Lightning started at **37.7** on the GraphQL judge, the frontier model scored **73**, and after six loops and 61,000 healed examples the post-trained model scored **74.5** [[2]](https://shopify.engineering/open-model-task-experts). That is a climb from a weak open-model baseline to slightly above the frontier score, not a 1.5% gain and not "1.3 million better experiences."
 
 **3. Latency-Critical (<1s p99)**:
 - **Frontier API**: 6.5s median (round-trip to API, large model inference)
 - **Fine-tuned small model**: 0.87s median (local GPU, optimized model)
-- **Result**: 7.5× faster. For interactive use case (merchant waiting in UI), latency matters more than absolute quality.
+- **Result**: about 7× faster at the median (0.87s vs 6.50s). Shopify also says the slowest 1% finished 8× sooner. They do not publish a p99 under 1 second [[2]](https://shopify.engineering/open-model-task-experts).
 
 **4. Context-Heavy Tasks (Read 40 Tokens for Every 1 Written)**:
 - **Example**: GraphQL agent reads schema docs (5K tokens), generates query (100 tokens).
@@ -1787,8 +1721,7 @@ Agent: [Loads summary] "You asked about your recent orders, specifically order #
 
 **Result**:
 - **Coupa Sentinel**: 234 production agents, maintains context across 3-5 turns on average
-- **Shopify Sidekick**: Just-in-Time instructions reduce system prompt bloat, maintains relevance
-- **User satisfaction**: 80% thumbs-up rate (compared to 60% for agents without context)
+- **Shopify Sidekick**: just-in-time instructions keep tool guidance out of the base prompt [[3]](https://shopify.engineering/building-production-ready-agentic-systems). These posts do not publish a thumbs-up rate.
 
 **Cite**: Coupa (234 agents, persistent memory), Shopify Sidekick (JIT instructions), Trust Bank (session management with DynamoDB).
 
@@ -1796,19 +1729,24 @@ Agent: [Loads summary] "You asked about your recent orders, specifically order #
 
 ## Summary
 
-Shopify's **Sidekick** demonstrates production AI agents with:
-- **Multi-agent architecture** (frontier orchestrator + post-trained subagents) for 90-98% cost reduction
-- **Continual learning** with self-healing (61K training examples from production, automatic quality improvement)
-- **Ground Truth Sets (GTX)** evaluation with LLM-as-a-judge (Cohen's Kappa 0.61, near-human)
-- **Prompt gisting** (6K → 1.5K tokens) for 19% TTFT, 38% E2E latency reduction, 14% fewer GPUs
-- **Just-in-Time instructions** for context-relevant guidance without prompt bloat
-- **2,000 req/min** peak, **0.87s median response**, **74.5 judge score** (exceeding frontier baseline)
+Shopify's **Sidekick** posts document a frontier model plus post-trained specialists:
+- **GraphQL agent** at up to 2,000 requests per minute, with Shopify's estimate of about **$27M/year** on a frontier model versus **closer to $1M** fine-tuned (96%). A separate load test puts serving cost about **90%** lower, and **90–98%** lower across post-trained models [[1]](https://shopify.engineering/sidekicks-continual-learning-loop) [[2]](https://shopify.engineering/open-model-task-experts).
+- **Judge score** from 37.7 out of the box to **74.5** after six loops and 61,000 healed examples, versus 73 for the frontier model. Median latency **0.87s** vs **6.50s** [[2]](https://shopify.engineering/open-model-task-experts).
+- **GTX and a calibrated judge** (Cohen's kappa 0.61 vs 0.69 for human annotators) [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
+- **Gisting** from about 6,000 tokens to about 1,500: 19% lower median TTFT, 38% lower median end-to-end latency, 14% fewer GPUs at 350 RPM [[4]](https://shopify.engineering/gisting).
+- **Just-in-time instructions** after the tool list became too large to keep in the system prompt [[3]](https://shopify.engineering/building-production-ready-agentic-systems).
 
 **Key Lessons**:
-1. Multi-agent architecture unlocks massive cost savings (95% of requests on cheap specialized models).
-2. Continual learning with self-healing scales to production traffic (automated training data generation).
-3. LLM-as-a-judge enables scalable evaluation (1,000× cheaper than human-only, Kappa 0.61).
-4. Prompt compression (gisting) critical for latency at scale (4:1 compression, 38% latency reduction).
-5. Start with few-shot (fast iteration), migrate to fine-tuning at scale (cost/latency optimization).
+1. Quote Shopify's $27M and ~$1M as their estimates. Do not multiply peak requests by a list price and then "explain" the difference.
+2. The open model did not start near the frontier score. It started at 37.7 and crossed 73 after the loop had data.
+3. A judge is only as good as its agreement with humans. They publish kappa 0.61 against a human baseline of 0.69, up from about 0.02.
+4. Gisting's latency win is measured at 350 RPM on the same model (6.8s to 4.2s). That is a different experiment from 0.87s vs 6.50s.
+5. 2,000 requests per minute is a peak. It is not a daily run-rate.
+
+## Related case studies
+
+- **[Coupa and Cox agentic support](../aws-agentic-customer-support/)** — another production tool-calling agent, with a published tool count and a different orchestration pattern.
+- **[Trust Bank and KONE evals](../llm-evals-guardrails/)** — LLM-as-a-judge, agreement with humans, and guardrails. Read next to Sidekick's GTX and kappa numbers.
+- **[AstraZeneca multi-agent orchestration](../multi-agent-orchestration/)** — a supervisor-and-specialists layout in a different domain. Shopify's own 2025 post also warns against adding agents before a single agent is too crowded.
 
 This case study is interview-ready for Senior/Staff/Principal AI/ML Engineer roles at companies building production AI agents and LLM applications.
