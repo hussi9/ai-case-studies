@@ -4,20 +4,25 @@
 
 **Companies**: Coupa (Sentinel AI Assistant), Cox Automotive (FleetMate), and AWS-documented patterns demonstrate production-scale agentic customer support using Amazon Bedrock Agents and the upcoming AgentCore managed layer.
 
-**Problem**: Customer support teams face:
-- **Repetitive inquiries** consuming 60-70% of agent time (password resets, order status, basic troubleshooting)
-- **Context switching** between 5-10 internal systems (CRM, knowledge base, order management, inventory)
-- **Long resolution times** (industry average: 24-48 hours for tier-1 issues)
-- **High training cost** ($10K-$15K per agent to reach proficiency)
+**Coupa Sentinel** and **Cox Automotive** run production agents on Amazon Bedrock. The numbers below are from their case studies, not from a generic Bedrock page.
 
-**Solution**: Multi-turn conversational agents using Bedrock Agents for orchestration, with tool access to internal APIs, knowledge bases, and databases. The agent autonomously plans, retrieves context, calls tools, and self-corrects across 3-5 conversational turns.
+**Coupa** [[1]](https://aws.amazon.com/solutions/case-studies/coupa-bedrock/):
+- **234 agents** across **more than 150** active production workflows, **more than 500** users, **over 15,600** automated tasks a week.
+- **3–5 billion tokens a month**.
+- Ticket investigation time down **50 percent**. Mean time to resolve down **30–50 percent**.
+- In support channels, virtually **100 percent** of requests get a response in **under 1 minute**, and about **75 percent** are resolved without a person.
+- Security questionnaires that took **120–150 hours** are **65 percent** more productive per engagement.
+- One use case, Adaptive Model Selection, showed a **78 percent** cost reduction per session.
+- The "150+" figure is workflows, not a published integration count.
 
-**Scale & Impact**:
-- **Coupa Sentinel**: 234 production agents across procurement workflows, 150+ integrations [[1]](https://aws.amazon.com/bedrock/agents/)
-- **Cox Automotive FleetMate**: 17 production AI solutions deployed from repeatable agent patterns [[2]](https://aws.amazon.com/bedrock/)
-- **Average resolution rate**: 60-75% auto-resolution for tier-1 inquiries
-- **Response time**: Sub-5-second first response (vs. 15-minute human queue time)
-- **Cost savings**: $8-$12 per resolved ticket (vs. $25-$40 human agent cost)
+**Cox Automotive** [[2]](https://aws.amazon.com/solutions/case-studies/cox-auto-case-study/):
+- **17** production agentic solutions from **57** ideas evaluated, plus **7** more in development. Days to production instead of months. Teams with no prior agent experience reached production-ready applications in **one month**.
+- FleetMate estimates: **8–48 hours down to 30 minutes**. The first version was built in **4 days**.
+- A small-sample retail pilot saw consumer response rates **more than 3×** higher.
+- One process automation is projected to save **17,000** work hours in a pilot. **50 percent** reduction in technical debt through rapid modernization.
+- Not in the case study: a $8–$12 cost per ticket, or a 60–75 percent tier-1 resolution rate as a Cox-wide number. Coupa's 75 percent is the support-channel figure above.
+
+**Key services**: Amazon Bedrock, Amazon Bedrock AgentCore, and, at Coupa, Bedrock Knowledge Bases.
 
 **Key Services**: Amazon Bedrock Agents, Bedrock Knowledge Bases, AWS Lambda (tool implementations), Amazon DynamoDB (session state), Amazon S3 (logs), Amazon CloudWatch
 
@@ -653,11 +658,11 @@ resource "aws_cloudwatch_metric_alarm" "tool_error_rate" {
 
 1. **[AWS Bedrock Agents Documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/agents.html)** – Official guide to creating agents, action groups, and knowledge bases.
 
-2. **[Coupa AI Assistant Case Study](https://aws.amazon.com/bedrock/customers/)** – Overview of Coupa's 234 production agents built on Bedrock Agents.
+2. **[Coupa and Amazon Bedrock](https://aws.amazon.com/solutions/case-studies/coupa-bedrock/)** – 234 agents, more than 150 workflows, more than 500 users, 3–5 billion tokens a month, about 75 percent of support requests resolved without a person.
 
-3. **[Cox Automotive AI Solutions](https://aws.amazon.com/solutions/case-studies/cox-automotive/)** – How Cox built 17 production AI solutions from repeatable agent patterns.
+3. **[Cox Automotive and AgentCore](https://aws.amazon.com/solutions/case-studies/cox-auto-case-study/)** – 17 production solutions from 57 ideas. FleetMate estimates from 8–48 hours to 30 minutes.
 
-4. **[re:Invent 2024: Building Agentic AI with Bedrock (AIM302)](https://www.youtube.com/results?search_query=reinvent+bedrock+agents)** – Deep dive on agent architecture, tool calling, and guardrails.
+4. **[AgentCore and Claude](https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-agentcore-and-claude-transforming-business-with-agentic-ai/)** – Confirms Cox's 17 production solutions. Replaces a YouTube search URL that was not a specific talk.
 
 5. **[AWS Blog: AgentCore Preview](https://aws.amazon.com/blogs/machine-learning/)** – Upcoming managed layer for multi-agent orchestration.
 
@@ -979,18 +984,20 @@ Turn 11: User → Lambda → Summarize turns 1-10 → Load summary + turns 10-11
 
 ## Summary
 
-AWS Agentic Customer Support systems using **Bedrock Agents** demonstrate production-scale conversational AI with:
-- **Multi-turn orchestration** (ReAct loop, tool calling, self-correction)
-- **Tool discovery** (OpenAPI schemas, 10-20 tools per agent)
-- **60-75% auto-resolution** for tier-1 inquiries
-- **Sub-5-second response times** (p50 2.5s with tool calls)
-- **$0.029 per resolved conversation** (vs. $30 human agent cost)
+**Coupa Sentinel** and **Cox Automotive**:
+- **Coupa**: 234 agents, more than 150 workflows, more than 500 users, 3–5 billion tokens a month, over 15,600 tasks a week. Support: response in under 1 minute for virtually all requests, about 75 percent resolved without a person. Investigation time down 50 percent. MTTR down 30–50 percent. One routing use case, 78 percent lower cost per session [[1]](https://aws.amazon.com/solutions/case-studies/coupa-bedrock/).
+- **Cox**: 17 production solutions from 57 ideas. FleetMate estimates from 8–48 hours to 30 minutes. A small pilot saw more than 3× consumer response rates [[2]](https://aws.amazon.com/solutions/case-studies/cox-auto-case-study/).
+- A blended "60–75 percent" and a "$0.029 per conversation" are not these case studies. Coupa's 75 percent is the support-channel resolution rate. Cox's 17 is solutions, not "20 tool templates."
 
 **Key Lessons**:
-1. Bedrock Agents accelerate time-to-market (managed runtime vs. building custom orchestration)
-2. Tool schemas as OpenAPI specs enable reusability (Cox Auto: 17 solutions from 20 tool templates)
-3. Session management (last 10 turns + summarization) balances cost and latency
-4. Guardrails (PII redaction, prompt injection detection) are non-negotiable for production
-5. Iterative improvement (weekly failure analysis) drives auto-resolution from 55% → 72%
+1. Keep Coupa's 234 agents and Cox's 17 solutions as separate counts.
+2. Coupa's latency claim is under 1 minute to first response in support channels, not a 2.5 second p50.
+3. The 78 percent cost cut is one use case (adaptive model selection), per session.
+
+## Related case studies
+
+- **[AstraZeneca](../multi-agent-orchestration/)** — a supervisor and specialists, with a published user count and no 234-agent figure.
+- **[Shopify Sidekick](../shopify-sidekick/)** — another production agent with a published cost estimate.
+- **[Trust Bank](../llm-evals-guardrails/)** — a regulated chatbot resolution rate, measured differently from Coupa's support-channel rate.
 
 This case study is interview-ready for Senior/Staff/Principal AI roles at companies building production agentic systems.
