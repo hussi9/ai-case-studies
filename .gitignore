@@ -1,0 +1,24 @@
+# Node
+node_modules/
+package-lock.json
+npm-debug.log*
+
+# Archify temp files
+.archify-delivery-*/
+*.delivery-lock.json
+*.delivery-pending.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
