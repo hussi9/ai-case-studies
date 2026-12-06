@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/agent/repos/ai-case-studies/.archify/support-2026-20261206/candidate.json",
+    "sha256": "1da54d54a25524fa44d35940514da82e7baad233603e6cc0ffad0aca8b99255e",
+    "bytes": 4747
+  },
+  "artifact": {
+    "path": "/agent/repos/ai-case-studies/case-studies/aws-agentic-customer-support/architecture-2026.html",
+    "sha256": "dba8b71c243c5cadd7de1b4769069560095a23293bb62b6f91fbbc8f5c055682",
+    "bytes": 947578
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/agent/repos/ai-case-studies/case-studies/aws-agentic-customer-support/architecture-2026.review-1/architecture-2026.finalize.json",
+    "summaryReceipt": "/agent/repos/ai-case-studies/case-studies/aws-agentic-customer-support/architecture-2026.review-1/architecture-2026.finalize-summary.json",
+    "browserCheckReceipt": "/agent/repos/ai-case-studies/case-studies/aws-agentic-customer-support/architecture-2026.review-1/architecture-2026.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T17:40:52.283Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2747,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
