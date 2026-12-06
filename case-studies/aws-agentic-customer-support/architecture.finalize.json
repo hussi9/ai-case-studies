@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "running",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-06T16:09:17.027Z",
+  "specification": {
+    "path": "/workspace/.archify/agentic-support-architecture.json",
+    "sha256": "81db727a8f2b5c9de28d5f70e0b98d62f0db1cf50ae9e526762ef3b32ed44917",
+    "bytes": 4565
+  },
+  "artifact": {
+    "path": "/workspace/case-studies/aws-agentic-customer-support/architecture.html"
+  },
+  "stages": {},
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/workspace/case-studies/aws-agentic-customer-support/architecture.finalize.json",
+    "summaryReceipt": "/workspace/case-studies/aws-agentic-customer-support/architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "bc036ca3-1a28-4697-86f5-3d121268a516",
+  "input": "/workspace/.archify/agentic-support-architecture.json",
+  "output": "/workspace/case-studies/aws-agentic-customer-support/architecture.html"
+}
