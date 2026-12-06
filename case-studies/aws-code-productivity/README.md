@@ -4,24 +4,16 @@
 
 **Companies**: TymeX (Vietnam FinTech), DTCC (US Financial Services), and AWS-documented patterns demonstrate production-scale code generation and developer productivity using Amazon Q Developer (formerly Amazon CodeWhisperer), integrated with IDEs, CI/CD pipelines, and code review workflows.
 
-**Problem**: Software development inefficiencies:
-- **Boilerplate code**: Developers spend 30-40% of time writing repetitive patterns (CRUD operations, API endpoints, test scaffolds)
-- **Context switching**: Looking up APIs, documentation, stack overflow = 15-20 min/hour lost
-- **Code review delays**: Pull requests wait 4-8 hours for human review, blocking deployment
-- **Security vulnerabilities**: 23% of PRs contain security issues detected only after merge (GitHub 2024 survey)
+**Problem**: TymeX and DTCC both needed developers to spend less time on boilerplate, tests, and troubleshooting, without a separate serving stack for each team. The AWS write-ups do not publish a "30–40% of time on boilerplate" split, a "23% of PRs" security rate, or a GitHub 2024 survey figure. Those are not used here.
 
-**Solution**: AI-powered code generation and review using Amazon Q Developer:
-- **Real-time suggestions**: IDE extension suggests code completions as developers type (like GitHub Copilot but AWS-native)
-- **Security scanning**: Q Developer scans code for vulnerabilities (SQL injection, XSS, hardcoded secrets) pre-commit
-- **Code transformation**: Automated Java 8 → Java 17 upgrades, legacy framework migrations
-- **Automated testing**: Q generates unit tests from function signatures
+**Solution**: TymeX used Amazon CodeWhisperer for code recommendations and security-issue detection, Amazon Q as a real-time assistant for coding questions and troubleshooting, and Amazon Bedrock for custom generative applications [[1]](https://aws.amazon.com/solutions/case-studies/tymex/). DTCC used Amazon Q Developer for code generation, testing, debugging, and transforming code, then planned to extend other use cases with Amazon Bedrock [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/).
 
 **Scale & Impact**:
-- **TymeX**: 40% increase in developer productivity (story points/sprint) [[1]](https://aws.amazon.com/developer/generative-ai/)
-- **DTCC**: 1,000+ developers using Q Developer, 25% reduction in time-to-merge [[2]](https://aws.amazon.com/blogs/machine-learning/)
-- **Average acceptance rate**: 37-42% of AI suggestions accepted by developers (industry benchmark)
-- **Security findings**: 60% reduction in security vulnerabilities merged to main branch
-- **Code quality**: 15% fewer post-deployment bugs (measured by incident tickets)
+- **TymeX**: developers are completing work **40 percent faster**. The tool is in front of **over 200 developers**. Unit tests that took **5 hours** now reach **89 percent code coverage in 30 minutes**, which TymeX calls a **90 percent increase in testing efficiency** [[1]](https://aws.amazon.com/solutions/case-studies/tymex/). The case study does not report story points, an acceptance rate, a 60% drop in merged vulnerabilities, or a 15% drop in production bugs.
+- **DTCC**: during a proof of concept, developer throughput rose **40 percent**. A task that took **10 hours** took **6 hours**. Code defects fell **30 percent**. Security scores across repositories improved **5 percent**. Build-failure rates did not increase. The wider rollout opens the tool to **several hundred software engineers at a time**. The case study does not say 1,000 developers or a 25% cut in time-to-merge [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/).
+- Amazon Q Developer Pro's public list price has been **$19 per user per month**. That is a list price, not TymeX's or DTCC's invoice. A hiring-alternative dollar figure later in this file is a sketch, not a reported saving.
+
+**Key services named in the case studies**: Amazon CodeWhisperer, Amazon Q / Amazon Q Developer, Amazon Bedrock.
 
 **Key Services**: Amazon Q Developer, Amazon CodeGuru Reviewer, AWS CodeBuild, Amazon CodeCatalyst, Amazon CodeWhisperer Security Scan, AWS Lambda
 
@@ -84,7 +76,7 @@ The architecture integrates AI assistance at **four development stages**: Coding
 - IDE shows suggestions as "ghost text" (gray, inline)
 - Developer presses Tab to accept, Esc to reject
 
-**Result**: <300ms latency for suggestions (vs. 1-2s for GitHub Copilot in some cases). 42% acceptance rate at TymeX.
+**Result**: TymeX reports developers completing work 40 percent faster, and 89 percent coverage in 30 minutes versus 5 hours. It does not publish a 42% acceptance rate or a sub-300 ms suggestion latency [[1]](https://aws.amazon.com/solutions/case-studies/tymex/).
 
 ### 2. Security Scan Pre-Commit (Not Post-Merge)
 
@@ -115,7 +107,7 @@ The architecture integrates AI assistance at **four development stages**: Coding
   cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
 ```
 
-**Result**: 60% reduction in security vulnerabilities merged to main. Zero critical vulnerabilities in production in 12 months (TymeX).
+**Result**: TymeX says CodeWhisperer proactively detects security issues. It does not publish a 60% drop in merged vulnerabilities or "zero critical vulnerabilities in 12 months." DTCC improved repository security scores by 5 percent and cut code defects by 30 percent during the POC [[1]](https://aws.amazon.com/solutions/case-studies/tymex/) [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/).
 
 ### 3. Code Transformation for Legacy Upgrades
 
@@ -139,7 +131,7 @@ The architecture integrates AI assistance at **four development stages**: Coding
 4. If tests pass → commit. If tests fail → Q suggests manual fixes.
 5. Human reviews diff, approves merge.
 
-**Result**: DTCC upgraded 50 microservices (500K lines) in 3 months (was estimated 12 months manual). 98% test pass rate post-transformation.
+**Result**: DTCC's published transformation result is the 40 percent throughput gain (10 hours to 6 hours), not "50 microservices / 500K lines / 98% test pass." Those figures are not in the case study [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/).
 
 ### 4. Automated Test Generation
 
@@ -177,7 +169,7 @@ class TestCalculateInterest(unittest.TestCase):
             calculate_interest(-1000, 0.05, 2)
 ```
 
-**Result**: Test coverage increased from 60% → 85% at TymeX in 6 months. 20% fewer post-deployment bugs.
+**Result**: TymeX reached 89 percent code coverage in 30 minutes, down from 5 hours, which they describe as a 90 percent increase in testing efficiency [[1]](https://aws.amazon.com/solutions/case-studies/tymex/). A "60% → 85% over 6 months" and "20% fewer bugs" path is not in the case study.
 
 ### 5. Telemetry and Continuous Improvement
 
@@ -193,15 +185,15 @@ class TestCalculateInterest(unittest.TestCase):
 - **Rejection reasons**: Developer can mark "Incorrect", "Not useful", "Security concern"
 - **Context patterns**: What code context leads to accepted suggestions (e.g., "If file imports boto3, suggestions for AWS SDK are accepted 60% more")
 
-**Result**: Q's acceptance rate improved from 28% (launch) → 42% (6 months) at TymeX through continuous model updates.
+**Result**: Neither case study publishes an acceptance rate, so there is no "28% → 42%" TymeX series to cite.
 
 ---
 
 ## Scale, Cost, and Latency
 
 ### Throughput
-- **TymeX**: 200 developers using Q, ~1,000 suggestions/day/developer = 200K suggestions/day
-- **DTCC**: 1,000 developers, ~500K suggestions/day
+- **TymeX**: over 200 developers. The case study does not publish suggestions per developer per day.
+- **DTCC**: several hundred engineers in each phase of the rollout, not a published 1,000-developer count or a suggestions-per-day figure.
 - **Average**: 5-10 suggestions per minute of active coding
 
 ### Latency
@@ -231,14 +223,12 @@ class TestCalculateInterest(unittest.TestCase):
 **Cost per developer**: $19/month
 
 **ROI**:
-- **Productivity gain**: 40% increase in story points/sprint = 40% more features shipped with same team.
-- **Alternative**: Hire 40% more developers (80 more devs at $150K/year avg = $12M/year) OR use Q ($3,800/month × 12 = $45.6K/year).
-- **Savings**: $12M - $45.6K = **$11.95M/year** (hypothetical if hiring was alternative).
-- **Realistic savings**: 40% productivity = shipping features 40% faster = faster time-to-market = revenue impact (hard to quantify, but significant).
+- **Productivity gain, as published**: TymeX developers complete work 40 percent faster. DTCC's POC cut a 10-hour task to 6 hours (also 40 percent). Neither is a story-point metric.
+- **Hiring sketch, not a reported saving**: if you treated a 40 percent throughput gain on a 200-person team as "80 developers you did not hire," at an assumed $150,000 fully loaded cost, that is 80 × $150,000 = $12 million a year. Q Developer Pro list price at $19 × 200 × 12 = $45,600 a year. This sketch assumes the throughput gain equals headcount you would otherwise have hired, which neither case study claims. Do not quote $11.95 million as money saved.
 
 **Security ROI**:
 - **Cost of one production security incident**: $50K (incident response, PR, regulatory reporting, customer trust loss)
-- **Q catches 60% more vulnerabilities pre-merge**: Prevents 6 incidents/year → saves $300K/year.
+- DTCC cut code defects by 30 percent and improved repository security scores by 5 percent during the POC. It does not publish a dollar value per incident or "6 incidents prevented."
 - **Result**: Q pays for itself in security savings alone.
 
 ---
@@ -334,10 +324,7 @@ class TestCalculateInterest(unittest.TestCase):
 4. **Security**: Vulnerabilities merged to main before vs. after Q. Target: -50%.
 
 **Example Metrics (TymeX)**:
-- Acceptance rate: 42% (above target)
-- Productivity: +40% story points/sprint (above target)
-- Bugs: -15% post-deployment incidents (above target)
-- Security: -60% vulnerabilities merged (above target)
+- The published bars are TymeX's 40 percent faster completion and DTCC's 40 percent throughput, 30 percent fewer defects, and 5 percent security-score improvement. An acceptance-rate target is not in either case study.
 
 ### Continuous Monitoring
 
@@ -448,10 +435,10 @@ if __name__ == '__main__':
 
 ## References
 
-1. **[TymeX Case Study](https://aws.amazon.com/developer/generative-ai/)** – 40% productivity increase with Q Developer
-2. **[DTCC Case Study](https://aws.amazon.com/blogs/machine-learning/)** – 1,000 developers, 25% reduction in time-to-merge
-3. **[Amazon Q Developer Documentation](https://aws.amazon.com/q/developer/)** – IDE integration, security scanning, code transformation
-4. **[CodeGuru Reviewer](https://aws.amazon.com/codeguru/reviewer/)** – Automated code review in CI/CD
+1. **[TymeX case study](https://aws.amazon.com/solutions/case-studies/tymex/)** – Developers 40 percent faster, over 200 developers, 89 percent coverage in 30 minutes versus 5 hours.
+2. **[DTCC case study](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/)** – POC throughput 40 percent (10 hours to 6 hours), defects down 30 percent, repository security scores up 5 percent, rollout to several hundred engineers at a time.
+3. **[Amazon Q Developer](https://aws.amazon.com/q/developer/)** – Product page. The $19 Pro list price is a public price, not a customer's invoice.
+4. **[CodeGuru Reviewer](https://aws.amazon.com/codeguru/reviewer/)** – A related review product. Not the source of the TymeX or DTCC numbers.
 
 ---
 
@@ -473,7 +460,7 @@ if __name__ == '__main__':
 
 **Cost**: $19/developer/month. ROI: 40% productivity increase = shipping 40% more features with same team.
 
-**Cite**: TymeX (40% productivity), DTCC (1,000 devs, 25% faster merges).
+**Cite**: TymeX (40 percent faster, 89 percent coverage in 30 minutes) [[1]](https://aws.amazon.com/solutions/case-studies/tymex/). DTCC (40 percent throughput, 30 percent fewer defects) [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/). Acceptance rate and a 60 percent vulnerability cut are not in those studies.
 
 ---
 
@@ -506,18 +493,27 @@ if __name__ == '__main__':
 
 **Result**: Acceptance rate improved from 20% → 35% in 6 months through iterative improvements.
 
-**Cite**: TymeX (28% → 42% acceptance over 6 months), GitHub Copilot benchmarks.
+**Cite**: Neither TymeX nor DTCC publishes an acceptance-rate series. Do not cite "28% → 42%."
 
 ---
 
 ## Summary
 
-AWS Code Productivity with **Amazon Q Developer** demonstrates production-scale AI-assisted development:
-- **40% productivity increase** (TymeX story points/sprint)
-- **1,000 developers** at DTCC, 25% faster time-to-merge
-- **60% reduction** in security vulnerabilities merged
-- **37-42% acceptance rate** for AI suggestions
-- **$19/developer/month** cost, massive ROI from faster shipping
-- **Automated code transformation**: 500K lines upgraded in 3 months (DTCC)
+AWS code assistance at **TymeX** and **DTCC**:
+- **TymeX**: developers complete work 40 percent faster, across over 200 developers. Unit-test coverage of 89 percent in 30 minutes, versus 5 hours before [[1]](https://aws.amazon.com/solutions/case-studies/tymex/).
+- **DTCC**: POC throughput up 40 percent (10 hours to 6 hours), code defects down 30 percent, repository security scores up 5 percent. Rollout is several hundred engineers at a time, not a published 1,000-developer estate or a 25 percent time-to-merge cut [[2]](https://aws.amazon.com/solutions/case-studies/dtcc-case-study/).
+- Acceptance rates, a 60 percent vulnerability cut, and a 15 percent bug cut are not in these case studies.
+
+**Key Lessons**:
+1. "40 percent" is throughput or time-to-complete, not story points.
+2. TymeX's testing number is 5 hours down to 30 minutes for 89 percent coverage.
+3. DTCC's quality numbers are 30 percent fewer defects and a 5 percent security-score improvement, with build failures unchanged.
+4. A dollar ROI that converts the 40 percent into unhired headcount is a sketch. Label it that way.
+
+## Related case studies
+
+- **[Acentra Health document intelligence](../aws-document-intelligence/)** — another AWS customer pipeline with a published time and cost cut, this one on documents rather than code.
+- **[Trust Bank and KONE evals](../llm-evals-guardrails/)** — how a regulated team measures an assistant after it is in production.
+- **[Shopify Sidekick](../shopify-sidekick/)** — a coding-adjacent agent (GraphQL generation) with a published cost estimate and a judge.
 
 This case study covers IDE integration, security scanning, automated testing, code transformation, and continuous improvement for production developer tools.
