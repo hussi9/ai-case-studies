@@ -4,6 +4,7 @@ package-lock.json
 npm-debug.log*
 
 # Archify temp files
+.archify/
 .archify-delivery-*/
 *.delivery-lock.json
 *.delivery-pending.json
