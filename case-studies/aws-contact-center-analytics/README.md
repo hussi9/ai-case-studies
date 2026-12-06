@@ -4,24 +4,19 @@
 
 **Companies**: Capitec Bank (South Africa), Empower (US FinTech), and AWS-documented patterns demonstrate production-scale contact center AI using Amazon Connect, Amazon Transcribe, and Amazon Bedrock for real-time analytics, sentiment analysis, and automated quality assurance.
 
-**Problem**: Traditional contact centers face:
-- **Limited visibility**: Only 2-5% of calls reviewed for quality (vs. 100% needed for compliance)
-- **Slow issue detection**: Negative sentiment or compliance violations discovered days after the call
-- **Manual summarization**: Agents spend 2-3 minutes per call writing notes (10-15% of their time)
-- **Training gaps**: New agents need 6-8 weeks to reach proficiency, no real-time coaching
+**Problem**: Manual QA looks at a small sample of calls. Capitec was reviewing **1 percent** of conversations by hand. Empower was scoring a subset and taking days to finish a review.
 
-**Solution**: Real-time and post-call AI analytics using Amazon Connect Contact Lens for:
-- **100% call analysis** (transcription, sentiment, compliance keywords)
-- **Real-time alerts** (supervisor notified of negative sentiment or compliance issue during the call)
-- **Automated summaries** (Bedrock generates call summary + next steps in <30 seconds post-call)
-- **Quality scoring** (Bedrock evaluates agent performance against rubrics: greeting quality, empathy, resolution)
+**Solution**:
+- **Capitec** uses Amazon Connect conversational analytics and Amazon Bedrock to grade calls against each business unit's rules. Insights are available within **7 minutes** of a call. Separately, a mobile-app notification validates outbound calls: **over 5 million** legitimate calls validated in 6 months [[1]](https://aws.amazon.com/blogs/contact-center/capitec-elevates-experiences-with-amazon-connect/).
+- **Empower** already had Amazon Connect Contact Lens producing PII-redacted transcripts. Those go to Amazon Bedrock (Claude 3.5 Sonnet) for scoring across five GEDAC categories. The pipeline processes **5,000 transcriptions a day** in batches. QA coverage rose **20×**. Review time fell from days to minutes. The build took **7 months** from experiment to production. Empower takes about **10 million** customer calls a year [[2]](https://aws.amazon.com/blogs/contact-center/how-empower-scaled-contact-center-quality-assurance-with-amazon-connect-and-amazon-bedrock/).
 
 **Scale & Impact**:
-- **Capitec Bank**: 100% of customer service calls analyzed in real-time (millions of calls/year) [[1]](https://aws.amazon.com/connect/customers/)
-- **Empower**: 5,000 transcriptions/day, automated quality scoring across all conversations [[2]](https://aws.amazon.com/solutions/case-studies/empower/)
-- **52% AI resolution rate** (Trust Bank): Calls handled by Bedrock-powered agent before human escalation [[3]](https://aws.amazon.com/bedrock/customers/)
-- **80% reduction** in post-call work time (2-3 min → 30 sec summarization)
-- **Real-time coaching**: Supervisors alerted to struggling agents mid-call, can join and assist
+- **Capitec**: analysis of **100 percent** of conversations, up from **1 percent** manual review. Not a published "millions of calls per year" for the analysis program. The 5 million figure is validated outbound calls in 6 months [[1]](https://aws.amazon.com/blogs/contact-center/capitec-elevates-experiences-with-amazon-connect/).
+- **Empower**: **5,000** pre-redacted transcriptions per day, **20×** QA coverage, review time from days to minutes [[2]](https://aws.amazon.com/blogs/contact-center/how-empower-scaled-contact-center-quality-assurance-with-amazon-connect-and-amazon-bedrock/).
+- **Trust Bank's "more than 52 percent"** is a **chatbot resolution rate**, not a call-analytics metric. It is documented in the evals case. Do not attach it to Capitec or Empower [[3]](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/).
+- An "80 percent cut in post-call work" and a "$1.4 million a year" saving are not in these posts.
+
+**Key services named**: Amazon Connect (including conversational analytics / Contact Lens), Amazon Bedrock, Claude 3.5 Sonnet at Empower, Amazon S3.
 
 **Key Services**: Amazon Connect, Amazon Transcribe, Amazon Bedrock (Claude for summarization/analysis), Amazon Connect Contact Lens, AWS Lambda, Amazon DynamoDB, Amazon S3
 
@@ -567,11 +562,11 @@ def process_call_ended(event):
 
 ## References
 
-1. **[Capitec Bank Case Study](https://aws.amazon.com/connect/customers/)** – 100% call analysis with real-time sentiment
-2. **[Empower Case Study](https://aws.amazon.com/solutions/case-studies/empower/)** – 5K transcriptions/day, automated QA
-3. **[Trust Bank](https://aws.amazon.com/bedrock/customers/)** – 52% AI resolution rate with Bedrock agents
-4. **[Amazon Connect Contact Lens](https://aws.amazon.com/connect/contact-lens/)** – Real-time analytics and PII redaction
-5. **[Amazon Transcribe Documentation](https://docs.aws.amazon.com/transcribe/)** – Custom vocabulary and streaming API
+1. **[Capitec and Amazon Connect](https://aws.amazon.com/blogs/contact-center/capitec-elevates-experiences-with-amazon-connect/)** – 100 percent of conversations analyzed, up from 1 percent. Insights within 7 minutes. Over 5 million validated calls in 6 months.
+2. **[Empower QA with Connect and Bedrock](https://aws.amazon.com/blogs/contact-center/how-empower-scaled-contact-center-quality-assurance-with-amazon-connect-and-amazon-bedrock/)** – 5,000 transcriptions a day, 20× coverage, days to minutes, Claude 3.5 Sonnet.
+3. **[Trust Bank and Bedrock](https://aws.amazon.com/solutions/case-studies/trust-bank-bedrock/)** – More than 52 percent of customer queries resolved by the chatbot. This is not a Capitec or Empower number. See the evals case.
+4. **[Amazon Connect Contact Lens](https://aws.amazon.com/connect/contact-lens/)** – Product page for conversational analytics.
+5. **[Amazon Transcribe](https://docs.aws.amazon.com/transcribe/)** – API reference. Empower's post uses Contact Lens transcripts, not a separate Transcribe pipeline they describe.
 
 ---
 
@@ -636,12 +631,20 @@ def process_call_ended(event):
 
 ## Summary
 
-AWS Contact Center Analytics with **Amazon Connect + Transcribe + Bedrock** demonstrates production-scale call intelligence:
-- **100% call analysis** (Capitec, vs. 2-5% manual QA)
-- **5,000 transcriptions/day** (Empower)
-- **<2s real-time transcription** for live sentiment alerts
-- **80% reduction** in post-call work (2-3 min → 30 sec)
-- **52% AI resolution rate** (Trust Bank)
-- **$1.4M/year savings** vs. manual processes
+Call analytics at **Capitec** and **Empower**:
+- **Capitec**: 100 percent of conversations analyzed, up from 1 percent manual review. Insights within 7 minutes. Over 5 million outbound calls validated in the app in 6 months [[1]](https://aws.amazon.com/blogs/contact-center/capitec-elevates-experiences-with-amazon-connect/).
+- **Empower**: 5,000 transcriptions a day, 20× QA coverage, review time from days to minutes, about 10 million calls a year [[2]](https://aws.amazon.com/blogs/contact-center/how-empower-scaled-contact-center-quality-assurance-with-amazon-connect-and-amazon-bedrock/).
+- Trust Bank's more-than-52-percent figure is a chatbot resolution rate. It is not a result of this call-analytics pipeline.
+
+**Key Lessons**:
+1. Capitec's jump is 1 percent manual review to 100 percent of conversations, with a 7-minute insight lag, not a sub-second live grade.
+2. Empower scores batches of already-redacted Contact Lens transcripts. The published volume is 5,000 a day.
+3. Do not import Trust Bank's 52 percent into this case.
+
+## Related case studies
+
+- **[Trust Bank and KONE evals](../llm-evals-guardrails/)** — the 52 percent resolution rate, and how a judge is used on live chats.
+- **[Coupa and Cox agents](../aws-agentic-customer-support/)** — agents that take actions, rather than scoring calls after the fact.
+- **[Acentra Health IDP](../aws-document-intelligence/)** — another batch pipeline with a published time and cost cut.
 
 This case study covers real-time transcription, PII redaction, automated summarization, quality scoring, and agent assist for production contact centers.
