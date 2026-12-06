@@ -9,12 +9,10 @@ Airbnb built **Chronon**, an open-source declarative feature engineering framewo
 **Solution**: A declarative feature platform with Python API (GroupBy, Join, StagingQuery) that generates both batch (Hive/Spark) and streaming (Kafka/Flink) pipelines from a single definition, maintaining online features in a low-latency KV store (~10ms) and offline features in data warehouse tables. Airflow orchestrates all workflows.
 
 **Scale & Impact**:
-- **3,000 → 30,000 features** deployed over 3 years [[1]](https://mlopstalks.com/talks/chronon-airbnbs-open-source-data-platform)
-- **10,000+ features** developed by users since release [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/)
-- **~10ms p50 latency** for online feature serving [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/)
-- **Weeks → <1 week** feature development cycle (10x faster) [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/)
-- **250 lines of code → 1,000 features** for one user [[3]](https://content.hopsworks.ai/hubfs/Feature%20Store%20Summit%202024/FS%20Summit%2024%20-%20Airbnb%20-%20Chronon.pdf)
-- **Battle-tested at Airbnb and Stripe**, open-sourced April 2024 [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/)
+- **July 2023 blog**: users had developed **over ten thousand features**. Online serving is described as low latency, **about 10 ms**, at high QPS. Practitioners **typically spend less than a week** on a new feature set, where they used to spend months on hand-built pipelines. The post does not call the 10 ms figure a p50, and it does not say "10×" [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
+- **October 2024 talk** (Nikhil Simha, summarized by MLOps Talks from [the recording](https://www.youtube.com/watch?v=0wGLWWZuq6I)): Airbnb grew from **about 3,000 features to nearly 30,000 in roughly three years**. A data scientist could prototype in a few weeks or a month, then wait many months or a year for a systems team to productionize it. Chronon is meant to let practitioners work without that handoff [[1]](https://mlopstalks.com/talks/chronon-airbnbs-open-source-data-platform).
+- **Open-sourced 8 April 2024**, with Stripe as an early adopter and co-maintainer. The post says Chronon is built for the scale of companies such as Airbnb and Stripe. It does not publish a Stripe feature count [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
+- The 2023 post's stack is **Kafka, Spark / Spark Streaming, Hive, Airflow, and a pluggable key-value store**. It does not name Flink or DynamoDB. A later talk uses DynamoDB as an example of the KV store a hand-built pipeline would need [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
 
 **Key Services (Airbnb Stack)**: Kafka, Apache Spark/Flink, Apache Hive, Apache Airflow, Customizable KV Store (DynamoDB/Redis/Cassandra), Amazon S3
 
@@ -143,7 +141,7 @@ graph TB
 - Writes to KV store (overrides stale batch values with fresh streaming values)
 - **Temporal accuracy** features stay fresh (<1 minute staleness)
 
-**4. Online Serving (Real-time, <10ms p50)**:
+**4. Online Serving (real time, about 10 ms)**:
 - ML application embeds Chronon Fetcher (Java/Scala library)
 - Fetcher receives Join request (e.g., `user_id=123, property_id=456`)
 - Fans out to multiple GroupBy fetches in parallel
@@ -307,7 +305,7 @@ Chronon generates:
 - **Offline**: Spark SQL over Hive tables (point-in-time-correct backfill for training)
 - **Online**: Flink job consuming Kafka, updating DynamoDB (real-time serving)
 
-**Result**: Airbnb reports <1% feature divergence between training and serving (vs. 10-20% with hand-built pipelines).
+**Result**: Airbnb has not published a "<1% divergence" or a "10–20% skew" rate. What they published is the mechanism: one definition runs offline and online, and a measurement pipeline compares logged online fetches to a point-in-time backfill of the same keys [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
 
 ### 2. Temporal vs. Snapshot Accuracy
 
@@ -326,7 +324,7 @@ Chronon generates:
 - Search ranking model: 80% snapshot features (property price, location), 20% temporal features (recent search activity)
 - Fraud detection: 60% temporal (transaction velocity, device fingerprint changes), 40% snapshot (user age, KYC status)
 
-**Result**: 70% of Airbnb's 30K features are snapshot (batch-only), saving ~$2M/year in streaming compute costs (estimated).
+**Result**: Airbnb has not published a 70/30 snapshot-vs-temporal split or a "$2M/year" streaming-compute saving. The 2023 post does say users choose Temporal accuracy when values must be fresh and Snapshot accuracy when a daily refresh is enough [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
 
 ### 3. Lambda Architecture with Batch + Streaming Merge
 
@@ -345,7 +343,7 @@ Chronon generates:
 
 **Failure scenario**: Flink job crashes at 2 AM. Streaming features frozen. Batch job runs at 3 AM, uploads yesterday's data. Fetcher falls back to batch (1-day stale but complete) until Flink recovers.
 
-**Result**: 99.95% feature availability (vs. 99.5% with streaming-only systems that fail during outages).
+**Result**: Airbnb has not published 99.95% feature availability. The design they describe is a batch upload plus a streaming update, so a streaming outage does not wipe the last batch value [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
 
 ### 4. Point-in-Time-Correct Joins for Training Data
 
@@ -362,7 +360,7 @@ Chronon generates:
 
 **Implementation**: Chronon's Join backfill queries Hive tables with `WHERE event_time < label_time - offset` (configurable look-back window).
 
-**Result**: Airbnb models' offline AUC matches online AUC within 1% (vs. 5-10% degradation with naive joins that leak future data).
+**Result**: Airbnb has not published an offline-vs-online AUC gap of 1% or 5–10%. They do say point-in-time joins are computed as of the left-hand event timestamp, so training rows do not see future events [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
 
 ### 5. Declarative API Over Imperative Pipelines
 
@@ -398,50 +396,44 @@ Chronon generates:
 ## Scale, Cost, and Latency
 
 ### Throughput
-- **30,000 features** in production (10x growth from 3,000 over 3 years)
-- **Hundreds of ML models** (search ranking, pricing, fraud, support routing, marketing)
-- **Billions of rows** processed daily in batch jobs (inferred from Airbnb's data scale)
-- **Millions of events/sec** in Kafka streams (bookings, searches, page views)
+- **Over ten thousand features** by the July 2023 blog [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
+- **About 3,000 to nearly 30,000 features in roughly three years**, from Nikhil Simha's October 2024 talk [[1]](https://mlopstalks.com/talks/chronon-airbnbs-open-source-data-platform).
+- Uses he names: ranking, fraud, customer support, marketing, plus non-ML rules and metrics.
+- Airbnb has not published daily row counts or Kafka events per second for Chronon. Those volumes are not estimated here.
 
 ### Latency
-- **Online serving**: ~10ms p50 for Fetcher GroupBy lookup (DynamoDB read + aggregation)
-- **Join fetch**: ~20-30ms p50 (fans out to 5-10 GroupBys in parallel)
-- **Batch job latency**: Hours (nightly Spark job over TB-scale Hive tables)
-- **Streaming job latency**: <1 minute from event in Kafka → updated value in KV store
-
-**Latency Breakdown (GroupBy Fetch)**:
-- KV store multi-get: 3-5ms (DynamoDB, batch + streaming values)
-- Decode batch IR: 1-2ms (deserialize intermediate representation)
-- Decode streaming IR: 1-2ms (multiple streaming values)
-- Final aggregation: 2-3ms (compute window aggregations from IR)
-- Total: ~10ms p50, <50ms p99
+- Online fetch is **about 10 ms** in the 2023 post. That is the only latency number they publish. It is not labeled p50 or p99, and there is no component split (KV get vs decode vs aggregation) [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
+- A join fans out to its GroupBys. Airbnb does not publish a 20–30 ms join latency.
 
 ### Cost
 
-**AWS Cost Estimate (Airbnb-equivalent scale: 30K features, 100 models)**:
+**Illustrative AWS sketch, not Airbnb's bill.** Chronon at Airbnb runs on Airbnb's own Kafka, Spark, Hive, and Airflow, with a pluggable KV store. The table prices a made-up footprint as if it were rented. It is not a reconstruction of production, and it is not the source of the "about $12K/month" line in older drafts of this file except as this same kind of sketch.
 
-| Component | Unit Cost | Usage | Monthly Cost |
-|-----------|-----------|-------|--------------|
-| **MSK** (Kafka) | $0.21/broker-hour | 10 m5.large brokers × 730 hours | $1,533 |
-| **EMR Batch** (Spark) | $0.27/hour (m5.xlarge) | 50 nodes × 4 hours/day × 30 days | $1,620 |
-| **EMR Streaming** (Flink) | $0.27/hour | 20 nodes × 730 hours (24/7) | $3,942 |
-| **DynamoDB** (online store) | $0.25 per 1M reads | 100M reads/day × 30 days | $750 |
-| **DynamoDB** (write) | $1.25 per 1M writes | 10M writes/day × 30 days | $375 |
-| **S3** (offline store) | $0.023/GB | 100TB | $2,300 |
-| **MWAA** (Airflow) | $0.49/hour (medium) | 1 environment × 730 hours | $358 |
-| **ECS Fargate** (Fetcher API) | $0.04048/vCPU-hour | 10 vCPUs × 730 hours | $296 |
-| **CloudWatch Logs** | $0.50/GB | 500GB/month | $250 |
-| **Data transfer** | $0.09/GB | 10TB out | $900 |
-| **Total** | | | **~$12,324/month** |
+**Assumptions** (round numbers, not measured capacity):
+- 10 MSK brokers at $0.21/broker-hour × 730 hours.
+- Batch Spark: 50 m5.xlarge at $0.27/hour × 4 hours/day × 30 days.
+- Streaming: 20 nodes at $0.27/hour × 730 hours. The 2023 post names Spark Streaming, not a 20-node Flink cluster. This row is still a streaming-compute stand-in.
+- DynamoDB: 100 million reads/day and 10 million writes/day, on-demand list prices of $0.25 and $1.25 per million. Airbnb did not publish those rates. The talk mentions DynamoDB as an example KV store.
+- 100 TB in S3 at $0.023/GB, one medium MWAA environment at $0.49/hour, 10 Fargate vCPUs at $0.04048/hour, 500 GB of logs at $0.50/GB, 10 TB egress at $0.09/GB.
+- A month is 730 hours where the row says so.
 
-**Cost Optimization Strategies**:
-1. **Spot instances for EMR**: 70% discount on batch jobs (Spark handles task failures)
-2. **DynamoDB on-demand → provisioned**: Save 30% at predictable traffic (100K RCU reserved)
-3. **S3 Intelligent-Tiering**: Auto-archive old training data (90-day infrequent access)
-4. **Flink job right-sizing**: Profile CPU/memory, reduce over-provisioned streaming jobs by 20%
-5. **Batch job deduplication**: Chronon merges GroupBys reading same source → 1 Spark job instead of 10
+| Component | Assumed usage | Unit price used | Monthly sketch |
+|-----------|---------------|-----------------|----------------|
+| Kafka (MSK) | 10 brokers × 730 hr | $0.21/hr | $1,533 |
+| Batch Spark | 50 × 4 hr × 30 days | $0.27/hr | $1,620 |
+| Streaming compute | 20 × 730 hr | $0.27/hr | $3,942 |
+| Online store reads | 100M/day × 30 | $0.25 / million | $750 |
+| Online store writes | 10M/day × 30 | $1.25 / million | $375 |
+| Offline storage | 100 TB | $0.023/GB | $2,300 |
+| Orchestration | 730 hr | $0.49/hr | $358 |
+| Fetch service | 10 vCPU × 730 hr | $0.04048/hr | $296 |
+| Logs | 500 GB | $0.50/GB | $250 |
+| Egress | 10 TB | $0.09/GB | $900 |
+| **Illustrative total** | | | **about $12,300 / month** |
 
-**Airbnb-reported savings**: "Practitioners are more independent, no need for dedicated systems engineering teams" → estimated 5-10 FTE savings/year ($1M-2M in labor costs).
+Do not treat this as Chronon's cost at Airbnb. Do not add a labor saving on top. The talk says practitioners no longer need to hand the pipeline to a systems team for many months. It does not say "5–10 FTE" or "$1–2 million a year."
+
+Spot discounts, a 30% provisioned-DynamoDB saving, and a 20% Flink right-sizing cut are not Airbnb measurements. They are levers you might try on a cloud deployment of this sketch.
 
 ### Latency vs. Cost Tradeoff
 
@@ -450,7 +442,7 @@ Chronon generates:
 | **TEMPORAL** (streaming) | ~10ms (fresh data) | $4K per 1,000 features (Flink cluster) | Fraud, real-time ranking |
 | **SNAPSHOT** (batch) | ~10ms (stale hours) | $160 per 1,000 features (nightly Spark) | User demographics, property metadata |
 
-**Decision framework**: Use TEMPORAL only if staleness > 1 hour degrades model AUC by >0.5%. For Airbnb, only 30% of features justified streaming cost.
+**Decision framework**: Use temporal accuracy when the feature has to reflect the latest events (the 2023 post's example is search-session intent) and snapshot accuracy when a daily refresh is enough (their example is a dashboard). Airbnb has not published a rule of "AUC drops 0.5%" or "only 30% of features justify streaming."
 
 ---
 
@@ -489,7 +481,7 @@ Chronon generates:
 - **Backpressure handling**: Flink throttles upstream if downstream KV store writes are slow
 - **Fallback to batch**: If streaming lag > 10 min, Fetcher uses batch values (hours stale but complete)
 
-**Result**: 99.95% of feature fetches return fresh values (<1 min stale), even during streaming job restarts.
+**Result**: Airbnb has not published a 99.95% freshness rate. The batch-plus-streaming design is what keeps a value available when the stream restarts [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
 
 ### Failure Mode 3: Batch Job Failure (Missing Training Data)
 
@@ -525,7 +517,7 @@ Chronon generates:
 - **Rate limiting**: Throttle fetches for single user to 100 req/sec (circuit breaker)
 - **Fallback**: If DynamoDB returns 500, serve stale features from local cache or return default values
 
-**Result**: 99.99% feature fetch success rate, even for hot keys.
+**Result**: Airbnb has not published a 99.99% fetch success rate. Hot-key handling is a KV-store concern, not a Chronon metric in these posts.
 
 ### Failure Mode 5: Code Deployment Breaking Features
 
@@ -543,7 +535,7 @@ Chronon generates:
 - **Schema validation**: CI/CD blocks deployment if schema change breaks existing Joins
 - **Metadata upload**: Post-deployment hook ensures metadata is in KV store before Fetcher starts serving
 
-**Result**: 99.9% deployment success rate. Broken features caught in shadow/canary before impacting production models.
+**Result**: Airbnb has not published a 99.9% deployment success rate. The 2024 post describes observability and a consistency check, not that success rate.
 
 ---
 
@@ -925,7 +917,7 @@ mlflow==2.9.0  # Experiment tracking
 
 3. **[Airbnb Tech Blog: Chronon is now open source](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/)** – Open-source announcement (Apr 2024), partnership with Stripe, battle-tested at scale.
 
-4. **[Feature Store Summit 2024: Chronon Presentation (PDF)](https://content.hopsworks.ai/hubfs/Feature%20Store%20Summit%202024/FS%20Summit%2024%20-%20Airbnb%20-%20Chronon.pdf)** – Slide deck with "250 lines → 1,000 features" example, journey to open source.
+4. **[Feature Store Summit 2024: Chronon slides (PDF)](https://content.hopsworks.ai/hubfs/Feature%20Store%20Summit%202024/FS%20Summit%2024%20-%20Airbnb%20-%20Chronon.pdf)** – Slide deck from the summit. This write-up does not use a slide-only statistic that is not also in the blog or the October 2024 talk.
 
 5. **[Chronon Documentation: Control Plane Overview](https://chronon.ai/setup/Overview.html)** – Architecture details: Airflow DAGs (GroupBy batch, streaming, Join, consistency), data plane actions.
 
@@ -988,7 +980,7 @@ mlflow==2.9.0  # Experiment tracking
 - **Batch job failure**: 3 retries with exponential backoff. PagerDuty alert after 3rd failure.
 - **Hot partition (DynamoDB)**: DynamoDB on-demand auto-scales. Client-side caching for celebrity users (1-min TTL).
 
-**Result**: <1 week feature development cycle (down from months), 99.95% feature availability, <1% training-serving skew.
+**Result**: Less than a week for a new feature set, where hand-built pipelines took months [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/). Availability and skew percentages are not in the posts.
 
 **Cite**: Airbnb Chronon (3K → 30K features, declarative API, lambda architecture, consistency checks).
 
@@ -1934,18 +1926,24 @@ Wait, that's already under $10K! But this assumes:
 
 ## Summary
 
-Airbnb's **Chronon** demonstrates production ML feature platforms with:
-- **Declarative API** (GroupBy, Join) for <1 week feature development
-- **Dual execution** (offline + online) eliminating training-serving skew
-- **Lambda architecture** (batch + streaming merge) for reliability and freshness
-- **10x feature growth** (3,000 → 30,000 features over 3 years)
-- **Battle-tested at Airbnb and Stripe**, open-sourced April 2024
+Airbnb's **Chronon** is a declarative feature platform:
+- One Python definition (GroupBy, Join, StagingQuery) generates the offline backfill and the online fetch [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
+- Online serving is about **10 ms**. New feature sets typically take **less than a week**, where hand-built pipelines took months [[2]](https://airbnb.tech/data/chronon-a-declarative-feature-engineering-framework/).
+- **Over ten thousand features** by July 2023. A 2024 talk puts growth at about **3,000 to nearly 30,000 in roughly three years** [[1]](https://mlopstalks.com/talks/chronon-airbnbs-open-source-data-platform).
+- Open-sourced **8 April 2024**, with Stripe as an early adopter and co-maintainer [[4]](https://airbnb.tech/data/chronon-airbnbs-ml-feature-platform-is-now-open-source/).
+- The about **$12,300/month** figure in this write-up is an illustrative cloud sketch with the assumptions listed above. It is not Airbnb's cost.
 
 **Key Lessons**:
-1. Single feature definition → batch + streaming pipelines (consistency guarantee).
-2. Temporal vs. snapshot accuracy: 80% features batch-only (cost optimization).
-3. Point-in-time-correct joins prevent data leakage in training.
-4. Declarative APIs lower barrier to entry (data scientists, not ML engineers).
-5. Compute-on-read (IR + Fetcher aggregation) for flexibility, pre-compute for latency.
+1. Define the feature once. Training and serving should not be two implementations.
+2. Temporal vs snapshot is a user choice. Airbnb did not publish an 80% batch-only split.
+3. Point-in-time joins use the left-hand event timestamp so training rows do not see the future.
+4. Log online fetches and backfill the same keys if you want to measure consistency. They describe that pipeline. They do not publish a skew percentage.
+5. "3,000 to 30,000" is a talk figure. "Over ten thousand" is the 2023 blog. Cite the one you mean.
+
+## Related case studies
+
+- **[Uber Michelangelo](../uber-michelangelo/)** — the other large feature-and-model platform in this set. Uber's 2017 post is where the Cassandra feature store and the p95 latency numbers live.
+- **[Netflix recommendations](../netflix-recommendations/)** — online ranking that depends on a feature read staying inside a latency budget.
+- **[Shopify Sidekick](../shopify-sidekick/)** — a different loop (production failures back into model weights) that also has to keep training data and live behavior aligned.
 
 This case study is interview-ready for Senior/Staff/Principal ML Platform Engineer roles at companies building production feature platforms.
