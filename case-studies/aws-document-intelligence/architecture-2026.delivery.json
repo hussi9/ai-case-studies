@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "87cac2a6-4e04-427e-98eb-efa239e1f26a",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/agent/repos/ai-case-studies/.archify/idp-2026-20261206/candidate.json",
+  "output": "/agent/repos/ai-case-studies/case-studies/aws-document-intelligence/architecture-2026.html",
+  "specification": {
+    "sha256": "1b960e76cd28b1bdbdd2ea41b4a35f7e6c83e9bf7a40499e7e8ee756e6c9acfa",
+    "bytes": 3341
+  },
+  "artifact": {
+    "sha256": "7792af2fdbb4878be9df3cbfc099229335be70b0be4323008fb2c95122bf1ceb",
+    "bytes": 939310
+  }
+}
