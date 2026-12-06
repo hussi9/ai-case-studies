@@ -24,7 +24,9 @@ Shopify built **Sidekick**, an AI assistant in the Shopify admin that helps merc
 
 ## Architecture
 
-**[📊 Multi-Agent Architecture Overview]()**
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Shopify Sidekick Architecture](architecture.svg)](architecture.html)
 
 ```mermaid
 graph TB
