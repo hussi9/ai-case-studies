@@ -21,7 +21,9 @@ Netflix built a **production-scale personalized recommendation system** that ran
 
 ## Architecture
 
-**[📊 Interactive Architecture Overview]**
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Netflix Recommendations Architecture](architecture.svg)](architecture.html)
 
 ```mermaid
 graph TB
