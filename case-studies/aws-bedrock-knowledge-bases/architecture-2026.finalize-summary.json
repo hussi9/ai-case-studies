@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/agent/repos/ai-case-studies/.archify/enverus-2026-20261206/candidate.json",
+    "sha256": "6f93d409ee6be8682c2d8c1a88f12e118c10c8d156a90756daf2f995f1e96e50",
+    "bytes": 6367
+  },
+  "artifact": {
+    "path": "/agent/repos/ai-case-studies/case-studies/aws-bedrock-knowledge-bases/architecture-2026.html",
+    "sha256": "408e422ae598a73916398ff7b979efd6a0d6547fe227dada176c6b1e5214429c",
+    "bytes": 955129
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/agent/repos/ai-case-studies/case-studies/aws-bedrock-knowledge-bases/architecture-2026.review-5/architecture-2026.finalize.json",
+    "summaryReceipt": "/agent/repos/ai-case-studies/case-studies/aws-bedrock-knowledge-bases/architecture-2026.review-5/architecture-2026.finalize-summary.json",
+    "browserCheckReceipt": "/agent/repos/ai-case-studies/case-studies/aws-bedrock-knowledge-bases/architecture-2026.review-5/architecture-2026.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T17:40:52.283Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2998,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 3
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "c5",
+            "from": "runtime",
+            "to": "router",
+            "label": "Route by question class",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "c8",
+            "from": "runtime",
+            "to": "memory",
+            "label": "Basin preferences",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            1128,
+            389
+          ],
+          "sharedNode": "runtime"
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "c8",
+            "from": "runtime",
+            "to": "memory",
+            "label": "Basin preferences",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "c10",
+            "from": "ingest",
+            "to": "kb",
+            "label": "Sync data source",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "c11",
+            "from": "runtime",
+            "to": "observe",
+            "label": "Trace and tokens",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "runtime → router and runtime → memory cross next to runtime: move node router or memory so the two reach runtime from different sides (for example one level with it, one directly above or below it).",
+      "runtime → memory needs 3 bends: move node runtime or memory so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "ingest → kb needs 3 bends: move node ingest or kb so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "runtime → observe needs 3 bends: move node runtime or observe so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

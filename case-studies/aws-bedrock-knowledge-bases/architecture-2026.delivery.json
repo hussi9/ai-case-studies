@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "15c60a59-e03c-4e7d-b698-b8894d790fb5",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/agent/repos/ai-case-studies/.archify/enverus-2026-20261206/candidate.json",
+  "output": "/agent/repos/ai-case-studies/case-studies/aws-bedrock-knowledge-bases/architecture-2026.html",
+  "specification": {
+    "sha256": "6f93d409ee6be8682c2d8c1a88f12e118c10c8d156a90756daf2f995f1e96e50",
+    "bytes": 6367
+  },
+  "artifact": {
+    "sha256": "408e422ae598a73916398ff7b979efd6a0d6547fe227dada176c6b1e5214429c",
+    "bytes": 955129
+  }
+}
