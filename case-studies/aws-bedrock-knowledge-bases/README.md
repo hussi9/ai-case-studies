@@ -8,11 +8,11 @@ Enverus built **Instant Analyst**, a production-scale RAG platform serving 25 ye
 
 **Solution**: Serverless RAG platform using Amazon Bedrock Knowledge Bases with hybrid search, metadata filtering, and A/B testing of chunking/embedding configurations. The system provides fact-based answers with citations for data validation.
 
-**Scale & Impact**:
-- **52,000 users onboarded** in under one quarter [[1]](https://zenn.dev/kiiwami/articles/aa1e1da75b2aa88f?locale=en)
-- **25 years** of SEC-verified data indexed
-- **98% of energy producers** and **35,000+ suppliers** use Enverus platform overall
-- Processes queries over **$200 billion** in spending data across product suite
+**Scale & Impact** (from Mayank Patel's re:Invent 2024 talk, as transcribed in the Zenn summary of session AIM349; this is a talk, not an Enverus 10-K) [[1]](https://zenn.dev/kiiwami/articles/aa1e1da75b2aa88f?locale=en):
+- **Over 52,000 users** onboarded to Instant Analyst in **less than a quarter**.
+- **25 years** of SEC-verified information, structured and unstructured, with fact-based answers and citations. A single research report takes 10 to 15 minutes to read; the talk's example of a regulatory question otherwise takes days or weeks.
+- Company context from the same talk, not Instant Analyst query volume: **98 percent** of energy producers and **over 35,000** suppliers use the Enverus platform; **over $200 billion** in spending across the product suite; **over 5,000** energy companies and **300** financial institutions use Enverus daily.
+- The press release (February 2024) confirms Instant Analyst returns answers with links to source documents and is built with Amazon Bedrock. It does not repeat the 52,000-user count [[2]](https://www.enverus.com/newsroom/enverus-instant-analyst-technology-added-to-its-ai-powered-product-portfolio/).
 
 **Key Services**: Amazon Bedrock Knowledge Bases, Amazon OpenSearch Serverless (vector store), Amazon S3, AWS Lambda, Amazon CloudWatch
 
@@ -579,13 +579,15 @@ langchain==0.1.0  # Optional, for prompt management
 
 (In watch-and-read order)
 
-1. **[re:Invent 2024: Building Scalable RAG Applications with Amazon Bedrock Knowledge Bases (AIM349)](https://zenn.dev/kiiwami/articles/aa1e1da75b2aa88f?locale=en)** – Full case study with Mayank Patel from Enverus, covers architecture, A/B testing, and results.
+1. **[re:Invent 2024 session AIM349, summarized on Zenn](https://zenn.dev/kiiwami/articles/aa1e1da75b2aa88f?locale=en)** – Talk summary, not an Enverus filing. This is the source of the "over 52,000 users in less than a quarter" line and the 25-year SEC-verified corpus.
 
-2. **[Amazon Bedrock Knowledge Bases Documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)** – Official AWS docs for setup, hybrid search, metadata filtering.
+2. **[Enverus Instant Analyst launch (February 2024)](https://www.enverus.com/newsroom/enverus-instant-analyst-technology-added-to-its-ai-powered-product-portfolio/)** – Answers include links to source documents. Built with Amazon Bedrock. Does not state the 52,000-user count.
 
-3. **[Ragas: RAG Evaluation Framework](https://docs.ragas.io/)** – Open-source tool Enverus used for evaluation.
+3. **[Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)** – Product reference for hybrid search and metadata filtering. Not the source of the 52,000-user figure.
 
-4. **[Enverus Company Overview](https://www.enverus.com/)** – Context on the company (98% of energy producers, 35K suppliers).
+4. **[Enverus](https://www.enverus.com/)** – Company site. The 98 percent producer coverage is from the re:Invent talk, not from this homepage alone.
+
+5. **[Ragas](https://docs.ragas.io/)** – The open-source RAG metrics library the AIM349 talk says Enverus used first, before looking at Bedrock's own evaluation features.
 
 ---
 
@@ -1193,18 +1195,20 @@ graph TB
 
 ## Summary
 
-Enverus' **Instant Analyst** demonstrates production-scale RAG on AWS with:
-- **Managed services** (Bedrock Knowledge Bases, OpenSearch Serverless) for fast time-to-market
-- **Hybrid search + metadata filtering** for precision and recall
-- **A/B testing framework** for data-driven optimization
-- **Citation support** for trust and validation
-- **52,000 users onboarded in <1 quarter**, processing 25 years of SEC-verified energy data
+Enverus **Instant Analyst**:
+- **Over 52,000 users** in less than a quarter, from the re:Invent talk summary. **25 years** of SEC-verified research, answers with citations [[1]](https://zenn.dev/kiiwami/articles/aa1e1da75b2aa88f?locale=en).
+- The **$200 billion** figure is spending across the Enverus product suite, not the assistant's query volume. **98 percent** of producers and **over 35,000** suppliers are platform context from the same talk.
+- The February 2024 press release confirms Bedrock and source-document links, and does not repeat the user count [[2]](https://www.enverus.com/newsroom/enverus-instant-analyst-technology-added-to-its-ai-powered-product-portfolio/).
 
 **Key Lessons**:
-1. Serverless architecture enables small teams to serve enterprise scale.
-2. A/B testing (chunking, embeddings, LLMs) is critical for RAG quality.
-3. Metadata filtering reduces search space, improves relevance, lowers cost.
-4. Citations build trust and enable validation in high-stakes domains (finance, energy, healthcare).
-5. Start with managed services (Bedrock KB), migrate to self-hosted only when scale or customization demands it.
+1. 52,000 users is Instant Analyst's onboarding figure. Do not reuse it for Netflix or any other case.
+2. Cite the talk summary as a talk summary.
+3. Company-wide spending and producer coverage are not the assistant's throughput.
+
+## Related case studies
+
+- **[Trust Bank](../llm-evals-guardrails/)** — another Bedrock assistant with a published resolution rate and a judge.
+- **[AstraZeneca](../multi-agent-orchestration/)** — natural-language questions over internal R&D data, with a supervisor in front.
+- **[Acentra Health](../aws-document-intelligence/)** — extracting structure from documents, without a chat layer.
 
 This case study is interview-ready for Senior/Staff/Principal AI roles at companies building production RAG systems.
