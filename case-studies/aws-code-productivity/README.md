@@ -29,7 +29,9 @@
 
 ## Architecture
 
-**[📊 Open Interactive Architecture Diagram](architecture.html)**
+**[📊 Open Interactive Architecture Diagram](architecture.html)** – Explore the full system with component details, connections, and design cards.
+
+[![Code Productivity Architecture](architecture.svg)](architecture.html)
 
 The architecture integrates AI assistance at **four development stages**: Coding → Review → CI/CD → Production.
 
